@@ -1,0 +1,10 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Thông số kỹ thuật chính của động cơ AFPM 30 rãnh / 20 cực khảo sát}}{32}{table.caption.19}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Tổng hợp đối chiếu kết quả mô phỏng chế độ không tải giữa 3D-FEM và 3D-MBGRN}}{40}{table.caption.27}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Tổng hợp đối chiếu kết quả mô phỏng chế độ có tải định mức ($I_n = 10~\text {A}$) giữa 3D-FEM và 3D-MBGRN}}{46}{table.caption.35}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Thông số phân chia lưới và bậc tự do (DoF) của 3D-FEM và 3D-MBGRN trên 9 cấu hình lưới}}{50}{table.caption.38}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces So sánh dung lượng bộ nhớ RAM và thời gian thực thi giữa 3D-MBGRN và 3D-FEM trên 9 cấu hình lưới}}{55}{table.caption.42}%

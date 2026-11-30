@@ -1,0 +1,118 @@
+\section{Phương pháp hậu xử lý và tính toán các đại lượng điện từ}
+\label{sec:post_processing}
+
+Sau khi bộ giải phi tuyến ở Mục~\ref{sec:nonlinear_solver} hội tụ và xác định được phân bố thế vô hướng từ tại tất cả các nút $\mathbf{P}_{\text{best}}$ cùng thông lượng từ $\phi_{s,d,i,j,k}$ trên từng nhánh nội tại của mạng lưới, giai đoạn hậu xử lý (post-processing) được thực hiện nhằm trích xuất các đại lượng đặc tính điện từ cục bộ và toàn cục. Các đại lượng này đóng vai trò quyết định trong việc đánh giá trạng thái làm việc của mạch từ cũng như tính toán các chỉ tiêu năng lượng và cơ học của máy điện quay như dạng sóng mật độ từ thông khe hở không khí, từ thông liên kết pha, sức phản điện động, lực hút dọc trục và mô-men điện từ.
+
+\subsection{Phân bố mật độ từ thông trong lõi thép và khe hở không khí}
+\label{subsec:airgap_flux_density}
+
+Trong mô hình phần tử lục diện 3D-MBGRN, mỗi phần tử $E_{i,j,k}$ bao gồm sáu nhánh nội tại nối từ nút thế trung tâm $P_{i,j,k}$ ra tâm sáu mặt biên bao quanh dọc theo ba trục tọa độ trực giao $s \in \{r, \theta, z\}$. Do mỗi phương tọa độ $s$ có một nhánh đi vào nút tâm ($d=0$) và một nhánh đi ra khỏi nút tâm ($d=1$), giá trị thông lượng từ đại diện chạy xuyên qua tâm hình học của phần tử $E_{i,j,k}$ theo phương $s$ được xác định bằng trung bình cộng của hai nhánh đối diện:
+\begin{equation}
+    \phi_{s,i,j,k} = \frac{\phi_{s,0,i,j,k} + \phi_{s,1,i,j,k}}{2}, \qquad s \in \{r, \theta, z\}
+    \label{eq:avg_element_flux}
+\end{equation}
+Phép lấy trung bình \eqref{eq:avg_element_flux} tương đương với phép nội suy tuyến tính bậc nhất tại tâm phần tử, giúp khử sai số rời rạc hóa cục bộ giữa hai mặt biên đối diện và đảm bảo tính liên tục của trường khi khảo sát dọc theo các đường hoặc mặt cắt trong khe hở không khí.
+
+Dựa trên các giá trị thông lượng đại diện vừa thu được, ba thành phần vô hướng của mật độ từ thông theo phương hướng tâm ($r$), phương tiếp tuyến ($\theta$) và phương dọc trục ($z$) tại tâm phần tử $E_{i,j,k}$ được quy đổi bằng cách chia thông lượng tương ứng cho diện tích mặt cắt ngang hình học quy đổi $A_s$ đã thiết lập tại \eqref{eq:element_areas}:
+\begin{equation}
+    B_{s,i,j,k} = \frac{\phi_{s,i,j,k}}{A_s}, \qquad s \in \{r, \theta, z\}
+    \label{eq:element_B_components}
+\end{equation}
+
+Nhằm đánh giá mức độ bão hòa từ cục bộ trong lõi thép kỹ thuật điện (stator và rotor), cập nhật đường cong từ hóa $B\text{--}H$ trong vòng lặp phi tuyến, cũng như trực quan hóa bản đồ phân bố cường độ từ trường ba chiều trên toàn không gian tính toán, biên độ (độ lớn Euclid) của vector mật độ từ thông tổng hợp tại tâm phần tử $E_{i,j,k}$ được xác định bởi:
+\begin{equation}
+    B_{i,j,k} = \sqrt{B_{r,i,j,k}^2 + B_{\theta,i,j,k}^2 + B_{z,i,j,k}^2}
+    \label{eq:element_B_mag}
+\end{equation}
+Từ tập dữ liệu rời rạc $(B_{r,i,j,k}, B_{\theta,i,j,k}, B_{z,i,j,k})$ trích xuất tại các phần tử nằm trên mặt phẳng trung bình của khe hở không khí, đồ thị phân bố không gian và phổ phân tích điều hòa bậc cao (FFT) của từ trường khe hở không khí có thể được thiết lập trực tiếp để đánh giá chất lượng thiết kế điện từ của máy điện.
+
+\subsection{Từ thông liên kết và Sức phản điện động}
+\label{subsec:flux_linkage_emf}
+
+\subsubsection{Tính toán từ thông liên kết pha}
+\label{subsubsec:flux_linkage}
+
+Trong phân tích đặc tính vận hành của máy điện quay kích từ nam châm vĩnh cửu, từ thông liên kết (flux linkage) móc vòng qua các bối dây phần ứng stator là đại lượng trung gian cốt lõi để xác định sức phản điện động, điện cảm đồng bộ và đặc tính điện áp đầu cực. Để thuận tiện cho việc biểu diễn bằng các phép toán đại số vector trên toàn miền lưới, ba thành phần thông lượng đại diện tại tâm phần tử $E_{i,j,k}$ được đóng gói thành một vector thông lượng không gian ba chiều:
+\begin{equation}
+    \mathbf{\Phi}_{i,j,k} = [\phi_{r,i,j,k},\; \phi_{\theta,i,j,k},\; \phi_{z,i,j,k}]^T
+    \label{eq:element_flux_vector}
+\end{equation}
+
+Về mặt vật lý, từ thông liên kết của một cuộn dây bằng tích phân của thành phần mật độ từ thông pháp tuyến xuyên qua tiết diện cuộn dây nhân với số vòng dây hiệu dụng. Trong khung mô hình rời rạc 3D-MBGRN, đóng góp của mỗi phần tử $E_{i,j,k}$ nằm trong vùng rãnh dây quấn vào tổng từ thông liên kết của hệ thống dây quấn $m$ pha $\mathbf{\Psi} = [\psi_1, \psi_2, \dots, \psi_m]^T$ được tính thông qua tích vô hướng giữa vector thông lượng $\mathbf{\Phi}_{i,j,k}$ với vector pháp tuyến đơn vị chỉ hướng trục cuộn dây $\mathbf{n}_w$, sau đó nhân với vector phân bố số vòng dây hiệu dụng của từng pha tại phần tử đó:
+\begin{equation}
+    \mathbf{\Psi} = k_s \cdot \sum_{i,j,k} \left( \mathbf{N}_{w,i,j,k}^T \cdot (\mathbf{n}_w \cdot \mathbf{\Phi}_{i,j,k}) \right)
+    \label{eq:flux_linkage_total}
+\end{equation}
+trong đó:
+\begin{itemize}
+    \item $\mathbf{n}_w = [n_{w,r}, n_{w,\theta}, n_{w,z}]^T$ là vector pháp tuyến đơn vị xác định hướng trục từ thông chính xuyên qua mặt phẳng bối dây (ví dụ $\mathbf{n}_w = [0, 0, 1]^T$ đối với dây quấn tập trung quấn quanh răng stator của máy điện từ thông dọc trục AFPM).
+    \item $\mathbf{N}_{w,i,j,k} = [n_{1,i,j,k}, n_{2,i,j,k}, \dots, n_{m,i,j,k}]$ là vector hàng biểu diễn số vòng dây phân bố của từng pha nằm trong thể tích phần tử $E_{i,j,k}$, trong đó dấu của các phần tử phản ánh chiều quấn thuận hoặc nghịch của bối dây theo quy tắc vặn nút chai.
+    \item $k_s = 2\pi / \theta_{\min}$ là hệ số đối xứng chu kỳ hình học (được xác định từ điều kiện biên chu kỳ hoặc phản chu kỳ ở Mục~\ref{subsec:periodic_bc}), đóng vai trò quy đổi và khôi phục chính xác tổng từ thông liên kết của toàn bộ chu vi máy điện thực tế từ miền tính toán hình quạt rút gọn.
+\end{itemize}
+
+\subsubsection{Tính toán sức phản điện động}
+\label{subsubsec:back_emf}
+
+Theo định luật cảm ứng điện từ Faraday, khi rotor quay với tốc độ góc cơ học $\omega_m$ làm biến thiên phân bố từ trường trong không gian theo thời gian, sức phản điện động (Back-EMF) cảm ứng trên các cuộn dây pha của stator được xác định bởi tốc độ biến thiên theo thời gian của vector từ thông liên kết pha:
+\begin{equation}
+    \mathbf{E}(t) = \frac{\mathrm{d}\mathbf{\Psi}(t)}{\mathrm{d}t}
+    \label{eq:faraday_emf}
+\end{equation}
+
+Trong quy trình mô phỏng quá độ theo từng bước thời gian rời rạc $\Delta t$ (tương ứng với bước dịch góc quay $\Delta\theta_{\text{step}} = \omega_m \Delta t = s \cdot \Delta\theta$ thực hiện bằng kỹ thuật dịch chỉ số ở Mục~\ref{sec:rotation_simulation}), phép lấy đạo hàm liên tục \eqref{eq:faraday_emf} được xấp xỉ số trị thông qua công thức sai phân hữu hạn giữa các bước thời gian kế tiếp. Cụ thể, tại bước thời gian thứ $n_t$, sức phản điện động được tính bằng sai phân trung tâm bậc hai cho các bước bên trong và sai phân tiến/lùi tại hai biên thời gian:
+\begin{equation}
+    \mathbf{E}^{(n_t)} \approx \frac{\mathbf{\Psi}^{(n_t+1)} - \mathbf{\Psi}^{(n_t-1)}}{2\Delta t} = \omega_m \frac{\mathbf{\Psi}^{(n_t+1)} - \mathbf{\Psi}^{(n_t-1)}}{2\Delta\theta_{\text{step}}}
+    \label{eq:discrete_emf}
+\end{equation}
+Nhờ kỹ thuật dịch chỉ số lưới không làm thay đổi cấu trúc tô-pô mạng từ trở giữa các bước quay, đường cong từ thông liên kết $\mathbf{\Psi}(t)$ thu được rất trơn tru, giúp giá trị sức phản điện động tính từ \eqref{eq:discrete_emf} không bị nhiễu răng cưa số học.
+
+\subsection{Tính toán lực dọc trục và Mô-men điện từ}
+\label{subsec:force_torque_mst}
+
+Đánh giá chính xác lực hút dọc trục $F_z$ và mô-men điện từ $T$ (bao gồm cả mô-men răng không tải $T_{\text{cog}}$ và mô-men tải định mức) là bước hậu xử lý có ý nghĩa kỹ thuật đặc biệt quan trọng đối với các dòng máy điện từ thông dọc trục (AFPM). Khác với máy điện từ thông hướng kính có lực hướng tâm triệt tiêu nhau nhờ đối xứng trụ, lực hút từ giữa stator và rotor trong máy điện AFPM tác động trực tiếp dọc theo trục quay, ảnh hưởng lớn đến tuổi thọ ổ đỡ và độ cứng vững cơ khí của kết cấu máy.
+
+Trong đồ án này, lực dọc trục và mô-men điện từ được tính toán dựa trên **phương pháp Tenxơ ứng suất Maxwell (Maxwell Stress Tensor -- MST)**. Ưu điểm nổi bật của phương pháp MST là cho phép xác định trực tiếp các đại lượng lực cơ học chỉ từ phân bố mật độ từ thông trên một bề mặt bao kín nằm trong khe hở không khí mà không cần phải tính đạo hàm của năng lượng từ trường theo chuyển vị ảo.
+
+Đầu tiên, một bề mặt kín tích phân $S_g$ được thiết lập nằm hoàn toàn bên trong lớp khe hở không khí tuyến tính ($\mu_r = 1$) và bao bọc hoàn toàn phần rotor quay. Tại mỗi điểm trên bề mặt tích phân $S_g$, Tenxơ ứng suất Maxwell $\mathbf{T}$ (ma trận ứng suất cấp hai kích thước $3 \times 3$) được định nghĩa theo biểu thức cơ bản của điện động lực học:
+\begin{equation}
+    \mathbf{T} = \frac{1}{\mu_0} \left( \mathbf{B} \mathbf{B}^T - \frac{1}{2} B^2 \mathbf{I} \right)
+    \label{eq:mst_tensor}
+\end{equation}
+trong đó $\mathbf{B} = [B_r, B_\theta, B_z]^T$ là vector mật độ từ thông tại điểm khảo sát, $B = \|\mathbf{B}\|_2 = \sqrt{B_r^2 + B_\theta^2 + B_z^2}$ là độ lớn mật độ từ thông, và $\mathbf{I}$ là ma trận đơn vị $3 \times 3$. Khai triển tường minh trong hệ tọa độ trụ $(r, \theta, z)$, Tenxơ ứng suất Maxwell có dạng ma trận đối xứng:
+\begin{equation}
+    \mathbf{T} = \frac{1}{\mu_0}
+    \begin{bmatrix}
+        B_r^2 - \frac{1}{2}B^2 & B_r B_\theta & B_r B_z \\[6pt]
+        B_\theta B_r & B_\theta^2 - \frac{1}{2}B^2 & B_\theta B_z \\[6pt]
+        B_z B_r & B_z B_\theta & B_z^2 - \frac{1}{2}B^2
+    \end{bmatrix}
+    \label{eq:mst_matrix_explicit}
+\end{equation}
+Các vector pháp tuyến đơn vị $\mathbf{n}$ hướng ra ngoài mặt bao $S_g$ ứng với các mặt đẳng tọa độ trong hệ tọa độ trụ lần lượt được thiết lập là $\mathbf{n}_r = [1, 0, 0]^T$, $\mathbf{n}_\theta = [0, 1, 0]^T$ và $\mathbf{n}_z = [0, 0, 1]^T$.
+
+Theo định lý Gauss--Ostrogradsky, tổng lực điện từ và mô-men điện từ tác động lên toàn bộ khối vật thể nằm bên trong mặt kín $S_g$ được xác định bằng tích phân mặt của vector mật độ lực bề mặt $(\mathbf{T} \cdot \mathbf{n})$ trên toàn bộ bề mặt kín $S_g$:
+\begin{equation}
+    F_z = \oint_{S_g} (\mathbf{T} \cdot \mathbf{n}) \cdot \mathbf{e}_z \, \mathrm{d}S, \qquad
+    T = \oint_{S_g} r \big[(\mathbf{T} \cdot \mathbf{n}) \cdot \mathbf{e}_\theta\big] \, \mathrm{d}S
+    \label{eq:mst_continuous_integrals}
+\end{equation}
+trong đó $\mathbf{e}_z = [0, 0, 1]^T$ và $\mathbf{e}_\theta = [0, 1, 0]^T$ lần lượt là các vector đơn vị chỉ phương dọc trục và phương tiếp tuyến; $r$ là cánh tay đòn tính từ trục quay $z$ đến vi phân diện tích $\mathrm{d}S$. Đối với máy điện từ thông dọc trục AFPM, mặt tích phân chính nằm trên mặt phẳng ngang giữa khe hở không khí với vector pháp tuyến $\mathbf{n} = \mathbf{n}_z = [0, 0, 1]^T$, khi đó từ \eqref{eq:mst_matrix_explicit} ta thu được các thành phần ứng suất pháp tuyến và tiếp tuyến tường minh:
+\begin{equation}
+    (\mathbf{T} \cdot \mathbf{n}_z) \cdot \mathbf{e}_z = \frac{1}{2\mu_0}\left(B_z^2 - B_r^2 - B_\theta^2\right), \qquad
+    (\mathbf{T} \cdot \mathbf{n}_z) \cdot \mathbf{e}_\theta = \frac{1}{\mu_0} B_\theta B_z
+    \label{eq:mst_afpm_components}
+\end{equation}
+
+Để chuyển đổi bài toán tích phân mặt liên tục \eqref{eq:mst_continuous_integrals} sang dạng tính toán rời rạc tương thích hoàn toàn với cấu trúc lưới phần tử lục diện của mô hình 3D-MBGRN, bề mặt bao $S_g$ được rời rạc hóa thành tập hợp $I_{S_g}$ gồm các mặt ranh giới phần tử nằm trên lớp khe hở không khí. Lực dọc trục $F_z$ và mô-men điện từ $T$ tổng hợp tác động lên toàn bộ rotor được xấp xỉ chính xác bằng phép lấy tổng đại số trên tất cả các phần tử thuộc tập bề mặt tích phân $I_{S_g}$:
+\begin{align}
+    F_z &= \sum_{(i,j,k) \in I_{S_g}} k_s \cdot \big[(\mathbf{T}_{i,j,k} \cdot \mathbf{n}) \cdot \mathbf{e}_z\big] \cdot A_{n,i,j,k} \label{eq:discrete_Fz} \\
+    T &= \sum_{(i,j,k) \in I_{S_g}} k_s \cdot r_{i,j,k} \cdot \big[(\mathbf{T}_{i,j,k} \cdot \mathbf{n}) \cdot \mathbf{e}_\theta\big] \cdot A_{n,i,j,k} \label{eq:discrete_T}
+\end{align}
+Trong các biểu thức rời rạc \eqref{eq:discrete_Fz} và \eqref{eq:discrete_T}:
+\begin{itemize}
+    \item $\mathbf{T}_{i,j,k}$ là giá trị Tenxơ ứng suất Maxwell được đánh giá tại tâm mặt phần tử $(i, j, k) \in I_{S_g}$ dựa trên các thành phần mật độ từ thông $(B_{r,i,j,k}, B_{\theta,i,j,k}, B_{z,i,j,k})$.
+    \item $A_{n,i,j,k}$ là diện tích mặt cắt quy đổi của phần tử vuông góc với hướng pháp tuyến $\mathbf{n}$ của bề mặt tích phân (ví dụ $A_{n,i,j,k} = A_z = l_r \cdot l_\theta$ trên mặt cắt ngang khe hở không khí).
+    \item $r_{i,j,k} = (r_i + r_{i+1})/2$ là bán kính trung bình tính từ trục quay $z$ đến tâm hình học của mặt phần tử $(i, j, k)$.
+    \item $k_s$ là hệ số đối xứng chu kỳ hình học, được nhân bổ sung nhằm khôi phục đầy đủ giá trị lực dọc trục và mô-men quay tác động lên toàn bộ $360^\circ$ chu vi rotor thực tế từ miền tính toán rút gọn.
+\end{itemize}
+\clearpage

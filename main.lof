@@ -1,0 +1,30 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Rời rạc hóa miền tính toán trong không gian ba chiều trên hệ tọa độ trụ.}}{7}{figure.caption.13}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Mô hình hóa mạng từ trở phần tử: (a) Cấu tạo nội tại mỗi phần tử và (b) Mạng lưới kết nối các phần tử.}}{10}{figure.caption.14}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Minh họa thuật toán gán vật liệu tự động theo vị trí điểm (point-in-region): Ánh xạ từ đường bao hình học thực tế (Geometry outlines) sang các ô lưới phần tử (Elements outlines) cho các vùng lõi sắt (Iron), nam châm (Magnet) và không khí (Air).}}{11}{figure.caption.15}%
+\contentsline {figure}{\numberline {2.4}{\ignorespaces Rời rạc hóa hình học máy điện AFPM theo các cấp độ lưới khác nhau: So sánh giữa mô hình hình học gốc (Original) và các cấu hình lưới 3D-MBGRN với mật độ tăng dần từ thô đến mịn (5.460 phần tử, 24.480 phần tử và 99.360 phần tử).}}{12}{figure.caption.16}%
+\contentsline {figure}{\numberline {2.5}{\ignorespaces Minh họa cách gán điều kiện biên trong mô hình 3D-MBGRN.}}{16}{figure.caption.17}%
+\contentsline {figure}{\numberline {2.6}{\ignorespaces Minh họa kỹ thuật dịch chỉ số lưới (index-shifting) để mô phỏng chuyển động quay trên máy điện từ thông hướng kính (trái) và máy điện từ thông dọc trục (phải).}}{17}{figure.caption.18}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Cấu hình chia lưới trên miền tính toán tuần hoàn với điều kiện biên chu kỳ ($k_s = 5$): (trái) mô hình 3D-FEM với $359.012$ phần tử tứ diện và (phải) mô hình 3D-MBGRN với $349.739$ phần tử lục diện.}}{33}{figure.caption.20}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces So sánh phân bố mật độ từ thông giữa 3D-FEM và bộ giải 3D-MBGRN đề xuất ở chế độ không tải: (a) góc nhìn phối cảnh 3D, (b) mặt cắt ngang tại mặt phẳng giữa khe hở không khí với đường khảo sát trường, và (c) mặt đáy gông từ.}}{35}{figure.caption.21}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Mật độ từ thông khe hở không khí theo các phương $r, \theta , z$ ở chế độ không tải: (a) Dạng sóng phân bố không gian và (b) Phổ phân tích Fourier.}}{36}{figure.caption.22}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Đối chiếu dạng sóng từ thông liên kết pha A ($\Psi _a$) ở chế độ không tải giữa 3D-FEM và 3D-MBGRN.}}{37}{figure.caption.23}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Đối chiếu dạng sóng sức phản điện động không tải pha A ($e_a$) tại tốc độ $3000~\text {vòng/phút}$.}}{38}{figure.caption.24}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Đặc tính mô-men răng không tải ($T_{\text {cog}}$) tính toán bằng 3D-FEM và 3D-MBGRN trong một chu kỳ răng $6^\circ $.}}{39}{figure.caption.25}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Đối chiếu lực hút dọc trục ($F_z$) ở chế độ không tải giữa 3D-FEM và 3D-MBGRN.}}{39}{figure.caption.26}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces So sánh phân bố mật độ từ thông giữa 3D-FEM và bộ giải 3D-MBGRN đề xuất ở chế độ có tải định mức ($I_n = 10~\text {A}$): (a) hình chiếu phối cảnh 3D, (b) mặt cắt ngang tại mặt phẳng giữa khe hở không khí kèm đường khảo sát, và (c) hình chiếu mặt đáy.}}{42}{figure.caption.28}%
+\contentsline {figure}{\numberline {4.9}{\ignorespaces Mật độ từ thông khe hở không khí theo các phương $r, \theta , z$ ở chế độ có tải định mức: (a) Dạng sóng phân bố không gian và (b) Phổ phân tích Fourier.}}{43}{figure.caption.29}%
+\contentsline {figure}{\numberline {4.10}{\ignorespaces Đối chiếu dạng sóng từ thông liên kết pha A ($\Psi _a$) ở trạng thái có tải định mức.}}{43}{figure.caption.30}%
+\contentsline {figure}{\numberline {4.11}{\ignorespaces Đối chiếu dạng sóng sức điện động pha A ($e_a$) ở trạng thái có tải định mức tại tốc độ $3000~\text {vòng/phút}$.}}{44}{figure.caption.31}%
+\contentsline {figure}{\numberline {4.12}{\ignorespaces Đặc tính mô-men điện từ transient ($T$) ở trạng thái có tải định mức ($I_n = 10~\text {A}$).}}{44}{figure.caption.32}%
+\contentsline {figure}{\numberline {4.13}{\ignorespaces Đặc tính lực hút dọc trục transient ($F_z$) ở trạng thái có tải định mức.}}{45}{figure.caption.33}%
+\contentsline {figure}{\numberline {4.14}{\ignorespaces Đặc tính công suất cơ học đầu ra theo biên độ dòng điện kích từ stator ($0 \div 20~\text {A}$).}}{46}{figure.caption.34}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Diễn biến sai số theo số bước lặp dưới các hệ số thư giãn cố định ($\beta = 1,00$): (a) sai số bước lặp tương đối $e^{(k)}$ và (b) sai số tương đối toàn cục $e_{\text {ref}}^{(k)}$.}}{48}{figure.caption.36}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Diễn biến sai số theo số bước lặp dưới thuật toán suy giảm hệ số thư giãn thích nghi đề xuất ($\beta = 0,50$): (a) sai số bước lặp tương đối $e^{(k)}$ và (b) sai số tương đối toàn cục $e_{\text {ref}}^{(k)}$.}}{49}{figure.caption.37}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Sự hội tụ dạng sóng transient của các đại lượng điện từ theo các cấp độ lưới trong bộ giải 3D-MBGRN đề xuất (nghiệm chuẩn Mesh 9 được biểu diễn bằng đường nét liền màu đen).}}{52}{figure.caption.39}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Sự hội tụ dạng sóng transient của các đại lượng điện từ theo các cấp độ lưới trong mô hình 3D-FEM đối chứng.}}{53}{figure.caption.40}%
+\contentsline {figure}{\numberline {5.5}{\ignorespaces Diễn biến sai số NRMSE đa tham số ($B_z$, $\Psi _a$, mô-men $T$ và mô-men răng $T_{\text {cog}}$) theo tổng số phần tử/ô lưới.}}{54}{figure.caption.41}%

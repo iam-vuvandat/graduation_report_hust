@@ -1,0 +1,34 @@
+\chapter*{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\addcontentsline{toc}{chapter}{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\label{chap:conclusion}
+
+\section*{Kết luận chung}
+\addcontentsline{toc}{section}{Kết luận chung}
+
+Đồ án đã nghiên cứu, xây dựng và kiểm chứng thành công phương pháp **Mạng từ trở sinh lưới trong không gian ba chiều (3D-MBGRN)** dựa trên hệ tọa độ trụ cho bài toán phân tích từ trường phi tuyến của máy điện quay đối xứng trục, với đối tượng khảo sát điển hình là động cơ đồng bộ nam châm vĩnh cửu từ thông dọc trục (AFPM) cấu trúc $30$ rãnh / $20$ cực. Qua quá trình triển khai lý thuyết, lập trình bộ giải số và đối chiếu toàn diện với phương pháp phần tử hữu hạn ba chiều (3D-FEM), đồ án đã đạt được những kết quả khoa học và kỹ thuật cốt lõi sau:
+
+\begin{enumerate}
+    \item \textbf{Xây dựng khung mô hình hóa 3D-MBGRN tự động và linh hoạt:} Đã thiết lập thành công quy trình rời rạc hóa miền tính toán ba chiều trong hệ tọa độ trụ thành mạng lưới các phần tử lục diện có cấu trúc đồng nhất. Mỗi phần tử được mô hình hóa bằng sáu nhánh từ trở nội tại dọc theo ba phương trực giao $(r, \theta, z)$ tích hợp đầy đủ các nguồn sức từ động từ nam châm vĩnh cửu và dòng điện dây quấn, cùng hệ thống điều kiện biên chu kỳ/phản chu kỳ và biên Dirichlet song song. Đặc biệt, kỹ thuật **dịch chỉ số lưới (index-shifting)** cho phép mô phỏng chuyển động quay liên tục của rotor trên cấu trúc lưới cố định mà không cần tái chia lưới hay nội suy trường tại mặt trượt khe hở không khí.
+    
+    \item \textbf{Phát triển bộ giải phi tuyến ổn định và hội tụ nhanh:} Đã thiết kế thuật toán lặp điểm cố định kết hợp **kỹ thuật suy giảm hệ số thư giãn vật liệu thích nghi (Adaptive Material Decay)** và **cơ chế quay lui nghiệm (backtracking)**. Giải thuật này khắc phục triệt để hiện tượng dao động biên độ lớn tại vùng bão hòa sâu của đặc tuyến $B\text{--}H$ cũng như bẫy hội tụ giả của các bộ giải tham số cố định, rút ngắn quá trình giải phương trình từ trường phi tuyến 3D xuống chỉ còn $11$ vòng lặp với sai số tương đối toàn cục dưới $10^{-5}$.
+    
+    \item \textbf{Kiểm chứng độ chính xác vật lý toàn diện với 3D-FEM:} Kết quả đối chiếu trực tiếp giữa bộ giải 3D-MBGRN và phần mềm chuẩn công nghiệp 3D-FEM ở cả hai chế độ không tải và có tải định mức cho thấy sự trùng khớp cao cả về dạng sóng tức thời lẫn phổ điều hòa không gian. Dù vận hành trên hai nền tảng giải số và thuật toán hậu xử lý độc lập (tích phân Tenxơ ứng suất Maxwell trên 3D-MBGRN so với phương pháp đồng năng lượng và vector thế từ trên 3D-FEM), sai số của tất cả các đại lượng điện từ cốt lõi như mật độ từ thông khe hở không khí ($B_z$), từ thông liên kết pha ($\Psi_a$), sức phản điện động ($e_a$), mô-men điện từ ($T$) và lực hút dọc trục ($F_z$) đều duy trì ở mức rất thấp (từ $0,30\%$ đến $3,10\%$). Hơn nữa, cấu trúc lưới lục diện cố định của 3D-MBGRN giúp triệt tiêu hoàn toàn nhiễu răng cưa số học vốn thường gặp trên đường đặc tính mô-men răng và lực dọc trục của 3D-FEM.
+    
+    \item \textbf{Tối ưu hóa vượt trội về hiệu năng và tài nguyên tính toán:} Khảo sát hội tụ qua $9$ cấp độ chia lưới chứng minh 3D-MBGRN đạt sự ổn định nghiệm nhanh chóng. Nhờ cấu trúc ma trận độ từ dẫn thưa mẫu 7 điểm (7-point stencil) và việc chỉ đặt duy nhất một ẩn số thế vô hướng từ tại tâm mỗi ô lưới lục diện, số bậc tự do (DoF) của hệ phương trình giảm khoảng $1,40\text{ lần}$ so với 3D-FEM ở cùng quy mô phần tử. Tại cấu hình lưới tối ưu (Mesh 6 với $165.600$ phần tử), bộ giải 3D-MBGRN đạt sai số hội tụ $\text{NRMSE} < 3,1\%$ trên mọi chỉ tiêu điện từ trong khi giảm đáng kể dung lượng bộ nhớ RAM và rút ngắn thời gian mô phỏng transient xuống chỉ còn $36\text{ phút}$ — nhanh hơn từ $6,33$ đến $16,33\text{ lần}$ so với 3D-FEM.
+\end{enumerate}
+
+Những kết quả trên khẳng định 3D-MBGRN là một công cụ mô phỏng điện từ ba chiều chính xác, tin cậy và tiết kiệm tài nguyên, hoàn toàn có khả năng bổ trợ hoặc thay thế hiệu quả cho 3D-FEM trong các bài toán phân tích, thiết kế sơ bộ và tối ưu hóa đa mục tiêu máy điện quay.
+
+\section*{Hướng phát triển của đề tài}
+\addcontentsline{toc}{section}{Hướng phát triển của đề tài}
+
+Trên cơ sở nền tảng lý thuyết và chương trình tính toán đã xây dựng trong đồ án, đề tài có thể tiếp tục được mở rộng và hoàn thiện theo ba định hướng trọng tâm sau:
+
+\begin{itemize}
+    \item \textbf{Mở rộng áp dụng cho các cấu hình máy điện phức tạp:} Phát triển bộ sinh lưới và thuật toán ánh xạ vật liệu để mở rộng phạm vi ứng dụng của 3D-MBGRN sang các cấu trúc máy điện có hình học mạch từ ba chiều đa dạng hơn, bao gồm động cơ đồng bộ nam châm chìm (IPMSM), động cơ từ trở đồng bộ (SynRM), máy điện từ thông ngang (Transverse Flux Machine -- TFM), cũng như các cấu trúc máy điện hướng trục nhiều đĩa (multi-stage AFPM) hoặc có thiết kế vát chéo rãnh/cực từ (skewing).
+    
+    \item \textbf{Tích hợp mô hình tính toán tổn hao điện từ chi tiết:} Phát triển các mô-đun hậu xử lý dựa trên chuỗi dữ liệu mật độ từ thông cục bộ theo thời gian $\mathbf{B}_{i,j,k}(t)$ tại từng phần tử để xác định chính xác phân bố tổn hao sắt từ (tổn hao từ trễ, tổn hao dòng xoáy cổ điển và tổn hao dư trong gông và răng stator theo mô hình Bertotti hoặc Steinmetz cải tiến), tổn hao dòng xoáy bên trong khối nam châm vĩnh cửu phân đoạn và tổn hao đồng phụ do hiệu ứng bề mặt và hiệu ứng lân cận ở tần số cao.
+    
+    \item \textbf{Ghép nối đa vật lý (Multiphysics) và tối ưu hóa tự động:} Tận dụng tốc độ tính toán nhanh của bộ giải 3D-MBGRN để xây dựng quy trình mô phỏng ghép nối đa trường vật lý: xuất trực tiếp bản đồ phân bố mật độ tổn hao làm nguồn nhiệt đầu vào cho mô hình mạng nhiệt tương đương (LPTN) hoặc FEM nhiệt, đồng thời sử dụng phân bố lực điện từ khe hở không khí làm kích thích đầu vào cho bài toán phân tích dao động và tiếng ồn điện từ (NVH). Từ đó, tích hợp toàn bộ khung mô phỏng vào các thuật toán tối ưu hóa tiến hóa đa mục tiêu (như NSGA-II, PSO) để tự động hóa quy trình thiết kế tối ưu máy điện.
+\end{itemize}
+\clearpage
