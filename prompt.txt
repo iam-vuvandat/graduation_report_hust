@@ -1,9 +1,0 @@
-Tôi đang cần viết báo cáo bài tập lớn: "Tìm hiểu phần mềm thiết kế và mô phỏng động cơ ANSYS-MotorCAD"
-gửi cho TS. Triệu Việt Linh
-
-Bài báo cáo được viết bằng latex;
-Sử dụng \usepackage[demo]{graphicx} cho các ảnh chưa tải (demo), ảnh có đuổi .png, đặt trong thư mục Figures
-Nếu quá dài, hãy viết cho tôi từng \section, lưu ý viết thật chi tiết;
-Sử dụng \clearpage để kết thúc các Chapter;
-Tôi đã có sẵn cấu hình cần thiết cho file latex, chỉ còn thiếu nội dung trong phần lời nói đầu, abstract và nội dung của các chương
-hãy sử dụng tài liệu tham khảo từ hãng trong liên kết sau: https://drive.google.com/open?id=1f-1k2gBo8q0hteRnq85GCgnglkD_S5Hw&usp=drive_fs
