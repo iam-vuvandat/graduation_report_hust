@@ -1,0 +1,4763 @@
+MODULE BUNDLE SOURCE: 3D-MBGRN
+
+DIRECTORY STRUCTURE:
+3D-MBGRN/
+├── extract_project_tree.py
+├── main.py
+├── paths.py
+├── project_structure.txt
+├── src
+│   ├── core
+│   │   ├── core_class
+│   │   │   ├── models
+│   │   │   │   ├── CylindricalMesh.py
+│   │   │   │   ├── DataProcessor.py
+│   │   │   │   ├── Drive.py
+│   │   │   │   ├── Element.py
+│   │   │   │   ├── ElementLite.py
+│   │   │   │   ├── Geometry.py
+│   │   │   │   ├── LoopFlux.py
+│   │   │   │   ├── MagneticPotential.py
+│   │   │   │   ├── MaxwellIntegrationSurface.py
+│   │   │   │   ├── Mechanical.py
+│   │   │   │   ├── ReluctanceNetwork.py
+│   │   │   │   ├── Segment.py
+│   │   │   │   ├── VectorizedElements.py
+│   │   │   │   └── paths.py
+│   │   │   └── paths.py
+│   │   ├── material
+│   │   │   ├── core
+│   │   │   │   ├── lookup_BH_curve.py
+│   │   │   │   └── paths.py
+│   │   │   ├── models
+│   │   │   │   ├── Iron.py
+│   │   │   │   ├── Magnet.py
+│   │   │   │   ├── MaterialDataBase.py
+│   │   │   │   └── paths.py
+│   │   │   └── paths.py
+│   │   ├── motor_type
+│   │   │   ├── models
+│   │   │   │   ├── Container.py
+│   │   │   │   ├── MotorStateManager.py
+│   │   │   │   ├── axial_flux_motor_type_1.py
+│   │   │   │   ├── paths.py
+│   │   │   │   ├── record.py
+│   │   │   │   └── simple_geometry_for_paper.py
+│   │   │   └── paths.py
+│   │   ├── paths.py
+│   │   ├── solver
+│   │   │   ├── core
+│   │   │   │   ├── analysis_motor - Copy.py
+│   │   │   │   ├── analysis_motor.py
+│   │   │   │   ├── create_loop_flux_equation.py
+│   │   │   │   ├── create_magnetic_potential_equation.py
+│   │   │   │   ├── paths.py
+│   │   │   │   └── solve.py
+│   │   │   ├── model
+│   │   │   │   ├── Solver.py
+│   │   │   │   └── paths.py
+│   │   │   └── paths.py
+│   │   └── storage
+│   │       ├── core
+│   │       │   ├── MotorIO.py
+│   │       │   ├── motor_io.py
+│   │       │   ├── paths.py
+│   │       │   └── workspace.py
+│   │       └── paths.py
+│   └── paths.py
+├── sync_paths.py
+└── task.txt
+
+FILE: extract_project_tree.py
+
+import os
+
+def generate_tree(dir_path, prefix="", ignore_dirs=None):
+    if ignore_dirs is None:
+        ignore_dirs = {'.git', '__pycache__', '.vscode', '.idea', 'venv', '.venv', 'build', 'data', 'dist','Ansys_Projects'}
+    
+    try:
+        items = sorted(os.listdir(dir_path))
+    except PermissionError:
+        return
+
+    items = [item for item in items if item not in ignore_dirs]
+    
+    for i, item in enumerate(items):
+        path = os.path.join(dir_path, item)
+        is_last = (i == len(items) - 1)
+        connector = "└── " if is_last else "├── "
+        
+        line = f"{prefix}{connector}{item}"
+        print(line)
+        with open("project_structure.txt", "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+            
+        if os.path.isdir(path):
+            new_prefix = prefix + ("    " if is_last else "│   ")
+            generate_tree(path, new_prefix, ignore_dirs)
+
+if __name__ == "__main__":
+    root_dir = "."
+    if os.path.exists("project_structure.txt"):
+        os.remove("project_structure.txt")
+        
+    root_name = os.path.basename(os.path.abspath(root_dir))
+    header = f"{root_name}/"
+    print(header)
+    with open("project_structure.txt", "a", encoding="utf-8") as f:
+        f.write(header + "\n")
+        
+    generate_tree(root_dir)
+
+FILE: main.py
+
+import paths
+import sys
+import multiprocessing
+from PyQt5.QtWidgets import QApplication
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QFont
+from src.ui.main_window.core.main_window import MainWindow
+
+if __name__ == "__main__":
+    multiprocessing.freeze_support()
+    QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
+    QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
+
+    app = QApplication(sys.argv)
+    app.setFont(QFont("Segoe UI", 9))
+    window = MainWindow()
+    window.setWindowState(Qt.WindowMaximized)
+    window.show()
+
+    sys.exit(app.exec_())
+  
+
+
+
+#pyinstaller --noconfirm --window --clean --name "semiFEM" --icon "src/ui/assets/logo.png" --add-data "src;src" --paths "src" --collect-submodules scipy --collect-all pyvista --collect-all vtk --collect-all pyvistaqt --hidden-import scipy.sparse.csgraph._validation --hidden-import scipy.special._cdflib --hidden-import PyQt5.sip --exclude-module PySide2 --exclude-module PySide6 main.py 
+
+FILE: paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: project_structure.txt
+
+semi_FEM/
+├── .gitignore
+├── .project_root
+├── LICENSE
+├── README.md
+├── batch.log
+├── extract_project_tree.py
+├── main.py
+├── paths.py
+├── project_structure.txt
+├── requirements.txt
+├── scenarios
+│   ├── for_development
+│   │   ├── batch.log
+│   │   ├── good_result
+│   │   │   ├── batch.log
+│   │   │   ├── excute_motor.py
+│   │   │   ├── good_result1.py
+│   │   │   ├── paths.py
+│   │   │   ├── test2.py
+│   │   │   ├── test_new_pyaedt.py
+│   │   │   └── test_vectorized.py
+│   │   ├── logo
+│   │   │   └── paths.py
+│   │   ├── paths.py
+│   │   ├── test.py
+│   │   ├── test2.py
+│   │   ├── test_pyaedt.py
+│   │   │   ├── paths.py
+│   │   │   └── test_pyaedt.py
+│   │   ├── test_rmxprt.py
+│   │   ├── test_save_load.py
+│   │   └── test_show_motor.py
+│   ├── for_paper
+│   │   ├── figure
+│   │   │   ├── boundary.py
+│   │   │   ├── discrete.py
+│   │   │   ├── fig1.py
+│   │   │   ├── fig1_1.py
+│   │   │   ├── fig1_2.py
+│   │   │   ├── fig1_3.py
+│   │   │   ├── fig1_4.py
+│   │   │   ├── fig2.py
+│   │   │   ├── fig3.py
+│   │   │   ├── fig4.py
+│   │   │   ├── fig5.py
+│   │   │   ├── fig_boundary.py
+│   │   │   ├── fig_motor_and_mesh.py
+│   │   │   └── paths.py
+│   │   ├── paths.py
+│   │   └── script
+│   │       ├── paths.py
+│   │       ├── test_export_solution_data.py
+│   │       └── valinate_with_fem.py
+│   └── paths.py
+├── semiFEM_Solver.spec
+├── src
+│   ├── core
+│   │   ├── ansys_maxwell
+│   │   │   ├── document
+│   │   │   │   ├── maxwell3D
+│   │   │   │   │   ├── band_definition.py
+│   │   │   │   │   ├── m3d_full_methods_report.txt
+│   │   │   │   │   ├── method.py
+│   │   │   │   │   ├── paths.py
+│   │   │   │   │   └── solution_data_method.txt
+│   │   │   │   ├── paths.py
+│   │   │   │   └── rmxprt
+│   │   │   │       ├── method.py
+│   │   │   │       ├── paths.py
+│   │   │   │       └── rmxprt_full_methods_report.txt
+│   │   │   ├── paths.py
+│   │   │   └── rmxprt
+│   │   │       ├── motor_type
+│   │   │       │   ├── axial_flux_motor
+│   │   │       │   │   ├── edit_m3d
+│   │   │       │   │   │   ├── assign_mesh.py
+│   │   │       │   │   │   ├── axial_force_export.py
+│   │   │       │   │   │   ├── calculate_band_mapping_angle.py
+│   │   │       │   │   │   ├── calculate_electrical_frequency.py
+│   │   │       │   │   │   ├── cogging_torque_export.py
+│   │   │       │   │   │   ├── edit_excitation.py
+│   │   │       │   │   │   ├── edit_motion_setting.py
+│   │   │       │   │   │   ├── export_solution_data.py
+│   │   │       │   │   │   ├── flux_linkage_export.py
+│   │   │       │   │   │   ├── paths.py
+│   │   │       │   │   │   ├── setup_axial_force_calculation.py
+│   │   │       │   │   │   ├── solve_cogging_torque.py
+│   │   │       │   │   │   ├── solve_standard_step.py
+│   │   │       │   │   │   ├── torque_export.py
+│   │   │       │   │   │   └── winding_direction_setup.py
+│   │   │       │   │   ├── edit_machine
+│   │   │       │   │   │   ├── change_motor_type.py
+│   │   │       │   │   │   └── paths.py
+│   │   │       │   │   ├── edit_rotor
+│   │   │       │   │   │   ├── edit_magnet.py
+│   │   │       │   │   │   ├── edit_rotor.py
+│   │   │       │   │   │   └── paths.py
+│   │   │       │   │   ├── edit_solver
+│   │   │       │   │   │   ├── edit_solver.py
+│   │   │       │   │   │   └── paths.py
+│   │   │       │   │   ├── edit_stator
+│   │   │       │   │   │   ├── edit_stator.py
+│   │   │       │   │   │   ├── edit_stator_core.py
+│   │   │       │   │   │   ├── edit_stator_slot.py
+│   │   │       │   │   │   ├── edit_stator_winding.py
+│   │   │       │   │   │   └── paths.py
+│   │   │       │   │   ├── export_to_rmxprt.py
+│   │   │       │   │   └── paths.py
+│   │   │       │   └── paths.py
+│   │   │       ├── paths.py
+│   │   │       └── setup
+│   │   │           ├── init_window.py
+│   │   │           ├── open_rmxprt.py
+│   │   │           └── paths.py
+│   │   ├── core_class
+│   │   │   ├── models
+│   │   │   │   ├── CylindricalMesh.py
+│   │   │   │   ├── DataProcessor.py
+│   │   │   │   ├── Drive.py
+│   │   │   │   ├── Element.py
+│   │   │   │   ├── ElementLite.py
+│   │   │   │   ├── Geometry.py
+│   │   │   │   ├── LoopFlux.py
+│   │   │   │   ├── MagneticPotential.py
+│   │   │   │   ├── MaxwellIntegrationSurface.py
+│   │   │   │   ├── Mechanical.py
+│   │   │   │   ├── ReluctanceNetwork.py
+│   │   │   │   ├── Segment.py
+│   │   │   │   ├── VectorizedElements.py
+│   │   │   │   └── paths.py
+│   │   │   ├── paths.py
+│   │   │   └── utils
+│   │   │       ├── for_data_processor
+│   │   │       │   ├── apply_jounal_style.py
+│   │   │       │   ├── paths.py
+│   │   │       │   ├── plot_axial_force.py
+│   │   │       │   ├── plot_back_emf.py
+│   │   │       │   ├── plot_back_emf_line.py
+│   │   │       │   ├── plot_cogging_torque.py
+│   │   │       │   ├── plot_current.py
+│   │   │       │   ├── plot_flux_linkage.py
+│   │   │       │   ├── plot_inductance_map.py
+│   │   │       │   ├── plot_mechanical_power.py
+│   │   │       │   └── plot_torque.py
+│   │   │       ├── for_element
+│   │   │       │   ├── copy_of_extract_element_info.py
+│   │   │       │   ├── extract_element_info.py
+│   │   │       │   ├── find_branch_magnetic_source.py
+│   │   │       │   ├── find_element_dimension.py
+│   │   │       │   ├── find_element_segment_dimension_ratio.py
+│   │   │       │   ├── find_flat_position.py
+│   │   │       │   ├── find_flux_density.py
+│   │   │       │   ├── find_flux_direct.py
+│   │   │       │   ├── find_magnet_source.py
+│   │   │       │   ├── find_minimum_reluctance.py
+│   │   │       │   ├── find_neighbor_elements.py
+│   │   │       │   ├── find_own_magnetic_potential.py
+│   │   │       │   ├── find_relative_permeability.py
+│   │   │       │   ├── find_reluctance_updated.py
+│   │   │       │   ├── find_vacuum_reluctance.py
+│   │   │       │   ├── find_winding_source.py
+│   │   │       │   ├── get_element_volume.py
+│   │   │       │   ├── get_neighbor_elements_position.py
+│   │   │       │   ├── paths.py
+│   │   │       │   └── set_element_reluctance_at_zero.py
+│   │   │       ├── for_reluctance_network
+│   │   │       │   ├── access_elements.py
+│   │   │       │   ├── add_elements_lite.py
+│   │   │       │   ├── create_elements.py
+│   │   │       │   ├── create_loop_flux.py
+│   │   │       │   ├── create_magnetic_potential.py
+│   │   │       │   ├── create_system_variable.py
+│   │   │       │   ├── create_vectorized_elements.py
+│   │   │       │   ├── create_winding_current.py
+│   │   │       │   ├── display_elements.py
+│   │   │       │   ├── display_reluctance_network.py
+│   │   │       │   ├── find_geometry_dimension_in_mesh.py
+│   │   │       │   ├── get_flux_linkage.py
+│   │   │       │   ├── get_geometric_error.py
+│   │   │       │   ├── paths.py
+│   │   │       │   ├── rotate_reluctance_network.py
+│   │   │       │   ├── set_minimum_reluctance.py
+│   │   │       │   ├── set_reluctance_at_zero.py
+│   │   │       │   ├── show_reluctance_network.py
+│   │   │       │   ├── update_elements_from_vectorized.py
+│   │   │       │   └── update_reluctance_network.py
+│   │   │       ├── for_vectorized_elements
+│   │   │       │   ├── create_vectorized_elements.py
+│   │   │       │   ├── find_neighbor_indices.py
+│   │   │       │   ├── paths.py
+│   │   │       │   ├── rotate_for_vectorized_elements.py
+│   │   │       │   ├── update_permeability.py
+│   │   │       │   ├── update_reluctance.py
+│   │   │       │   ├── update_vectorized_elements.py
+│   │   │       │   ├── update_vectorized_flux_density_average.py
+│   │   │       │   ├── update_vectorized_flux_density_direct.py
+│   │   │       │   ├── update_vectorized_flux_direct.py
+│   │   │       │   ├── update_vectorized_magnetic_source.py
+│   │   │       │   ├── update_vectorized_winding_source.py
+│   │   │       │   └── update_winding_current.py
+│   │   │       └── paths.py
+│   │   ├── material
+│   │   │   ├── core
+│   │   │   │   ├── lookup_BH_curve.py
+│   │   │   │   └── paths.py
+│   │   │   ├── models
+│   │   │   │   ├── Iron.py
+│   │   │   │   ├── Magnet.py
+│   │   │   │   ├── MaterialDataBase.py
+│   │   │   │   └── paths.py
+│   │   │   ├── paths.py
+│   │   │   ├── test
+│   │   │   │   ├── paths.py
+│   │   │   │   ├── test_BH_curve.py
+│   │   │   │   ├── test_find_max_permeance.py
+│   │   │   │   ├── test_lookup.py
+│   │   │   │   └── test_staircase.py
+│   │   │   └── utils
+│   │   │       ├── continuous_permeability.py
+│   │   │       ├── find_maximum_permeance.py
+│   │   │       ├── find_permeability_at_zero.py
+│   │   │       ├── paths.py
+│   │   │       ├── smooth_BH_curve.py
+│   │   │       └── staircase_permeability.py
+│   │   ├── motor_type
+│   │   │   ├── models
+│   │   │   │   ├── Container.py
+│   │   │   │   ├── MotorStateManager.py
+│   │   │   │   ├── axial_flux_motor_type_1.py
+│   │   │   │   ├── paths.py
+│   │   │   │   ├── record.py
+│   │   │   │   └── simple_geometry_for_paper.py
+│   │   │   ├── paths.py
+│   │   │   └── utils
+│   │   │       ├── for_axial_flux_motor_type_1
+│   │   │       │   ├── batch.log
+│   │   │       │   ├── create_adaptive_mesh.py
+│   │   │       │   ├── create_geometry.py
+│   │   │       │   ├── export_to_maxwell.py
+│   │   │       │   ├── for_export_maxwell
+│   │   │       │   │   ├── apply_symmetry_factor.py
+│   │   │       │   │   ├── create_balloon.py
+│   │   │       │   │   ├── create_concentrated_winding.py
+│   │   │       │   │   ├── create_custom_mesh.py
+│   │   │       │   │   ├── create_distributed_winding.py
+│   │   │       │   │   ├── create_magnet.py
+│   │   │       │   │   ├── create_moving_band.py
+│   │   │       │   │   ├── create_rotor_yoke.py
+│   │   │       │   │   ├── create_stator.py
+│   │   │       │   │   ├── create_winding.py
+│   │   │       │   │   ├── paths.py
+│   │   │       │   │   └── setup_axial_force_calculation.py
+│   │   │       │   ├── maxwell_stress_tensor.py
+│   │   │       │   ├── paths.py
+│   │   │       │   └── rotate_rotor.py
+│   │   │       ├── for_create_geometry
+│   │   │       │   ├── create_arc.py
+│   │   │       │   ├── create_convex_loft.py
+│   │   │       │   ├── create_cylinder.py
+│   │   │       │   ├── create_cylindrical_shell_segment.py
+│   │   │       │   ├── create_frustum_loft.py
+│   │   │       │   ├── create_loft_mesh.py
+│   │   │       │   ├── create_smart_poligon.py
+│   │   │       │   ├── create_smart_surface.py
+│   │   │       │   ├── create_symmetry_sector.py
+│   │   │       │   ├── create_tube.py
+│   │   │       │   ├── cut_geometry_by_sector.py
+│   │   │       │   ├── extrude_mesh_to_3d.py
+│   │   │       │   ├── extrude_polygon_between_z.py
+│   │   │       │   ├── find_cogging_period.py
+│   │   │       │   ├── find_symmetry_factor.py
+│   │   │       │   ├── find_winding_matrix.py
+│   │   │       │   ├── get_geometry_in_sector.py
+│   │   │       │   ├── paths.py
+│   │   │       │   ├── reload.py
+│   │   │       │   ├── rotate_mesh_z.py
+│   │   │       │   └── rotate_point_z.py
+│   │   │       ├── for_export_maxwell
+│   │   │       │   ├── cogging_torque_export.py
+│   │   │       │   ├── create_coil.py
+│   │   │       │   ├── create_conductor.py
+│   │   │       │   ├── disable_excitation.py
+│   │   │       │   ├── flux_linkage_export.py
+│   │   │       │   ├── init_project.py
+│   │   │       │   ├── init_window.py
+│   │   │       │   ├── paths.py
+│   │   │       │   ├── solve_cogging_torque.py
+│   │   │       │   ├── solve_standard_step.py
+│   │   │       │   ├── torque_export.py
+│   │   │       │   └── update_maxwell_settings.py
+│   │   │       ├── for_save_load
+│   │   │       │   └── prepare_to_save.py
+│   │   │       ├── for_show
+│   │   │       │   ├── ViewerState.py
+│   │   │       │   ├── _add_cylindrical_axes_static.py
+│   │   │       │   ├── _build_full_grid.py
+│   │   │       │   ├── _process_grid_indices.py
+│   │   │       │   ├── _setup_viewer_ui.py
+│   │   │       │   ├── for_viewer_state
+│   │   │       │   │   ├── _redraw_wireframe.py
+│   │   │       │   │   ├── _rescale_camera.py
+│   │   │       │   │   ├── _safe_add.py
+│   │   │       │   │   ├── _safe_remove.py
+│   │   │       │   │   ├── _update_limits.py
+│   │   │       │   │   ├── get_current_data.py
+│   │   │       │   │   ├── init_static_layers.py
+│   │   │       │   │   ├── next_frame.py
+│   │   │       │   │   ├── pre_frame.py
+│   │   │       │   │   ├── render.py
+│   │   │       │   │   ├── resize_axes.py
+│   │   │       │   │   ├── toggle_axes_btn.py
+│   │   │       │   │   ├── toggle_bmap_btn.py
+│   │   │       │   │   ├── toggle_geometry_btn.py
+│   │   │       │   │   ├── toggle_mesh_btn.py
+│   │   │       │   │   ├── toggle_play.py
+│   │   │       │   │   ├── toggle_symmetry_btn.py
+│   │   │       │   │   ├── update_camera_info.py
+│   │   │       │   │   ├── update_static_visibility.py
+│   │   │       │   │   └── update_text_info.py
+│   │   │       │   ├── paths.py
+│   │   │       │   ├── save_gif.py
+│   │   │       │   ├── save_screenshot_hd.py
+│   │   │       │   └── show_motor.py
+│   │   │       ├── for_winding
+│   │   │       │   ├── generate_motor_winding_analysis.py
+│   │   │       │   └── paths.py
+│   │   │       ├── paths.py
+│   │   │       ├── simple_geometry_for_paper.py
+│   │   │       │   └── paths.py
+│   │   │       └── test
+│   │   │           ├── paths.py
+│   │   │           └── test_tool.py
+│   │   ├── paths.py
+│   │   ├── solver
+│   │   │   ├── core
+│   │   │   │   ├── analysis_motor.py
+│   │   │   │   ├── create_loop_flux_equation.py
+│   │   │   │   ├── create_magnetic_potential_equation.py
+│   │   │   │   ├── paths.py
+│   │   │   │   └── solve.py
+│   │   │   ├── model
+│   │   │   │   ├── Solver.py
+│   │   │   │   └── paths.py
+│   │   │   ├── paths.py
+│   │   │   └── utils
+│   │   │       ├── adaptive_broyden_iteration_for_magnetic_potential.py
+│   │   │       ├── alternetive_first_point.py
+│   │   │       ├── broyden_iteration_for_magnetic_potential.py
+│   │   │       ├── calculate_line_to_line_back_emf.py
+│   │   │       ├── calculate_mechanical_power.py
+│   │   │       ├── convert_to_dq.py
+│   │   │       ├── decompose_harmonics.py
+│   │   │       ├── duplicate_data.py
+│   │   │       ├── find_relaxation_decay.py
+│   │   │       ├── get_target_data_offset.py
+│   │   │       ├── get_waveform_nrmse.py
+│   │   │       ├── paths.py
+│   │   │       ├── periodic_derivative.py
+│   │   │       ├── plot_in_cylindrical_space.py
+│   │   │       ├── synchronize_signals.py
+│   │   │       └── update_dq_axis.py
+│   │   └── storage
+│   │       ├── core
+│   │       │   ├── MotorIO.py
+│   │       │   ├── motor_io.py
+│   │       │   ├── paths.py
+│   │       │   ├── workspace.pkl
+│   │       │   └── workspace.py
+│   │       ├── paths.py
+│   │       └── utils
+│   │           ├── for_measure
+│   │           │   ├── get_python_process_memory.py
+│   │           │   └── measure_memory.py
+│   │           └── for_motor_io
+│   │               ├── for_load
+│   │               │   ├── load_axial_flux_motor_type_1.py
+│   │               │   └── read_mbgrn_to_parameter.py
+│   │               └── for_save
+│   │                   └── save_axial_flux_motor_type_1.py
+│   ├── paths.py
+│   └── ui
+│       ├── assets
+│       │   ├── layout.txt
+│       │   ├── logo.png
+│       │   └── paths.py
+│       ├── main_window
+│       │   ├── core
+│       │   │   ├── main_window.py
+│       │   │   └── paths.py
+│       │   ├── paths.py
+│       │   └── utils
+│       │       ├── general_setup.py
+│       │       └── paths.py
+│       ├── menus
+│       │   ├── core
+│       │   │   ├── file_menu.py
+│       │   │   ├── main_menu.py
+│       │   │   └── paths.py
+│       │   ├── paths.py
+│       │   └── utils
+│       │       ├── for_file_menu
+│       │       │   ├── create_actions.py
+│       │       │   └── paths.py
+│       │       ├── for_main_menu
+│       │       │   ├── create_main_menu.py
+│       │       │   └── paths.py
+│       │       └── paths.py
+│       ├── paths.py
+│       └── widget
+│           ├── calculation
+│           │   ├── calculation.py
+│           │   ├── init_ui.py
+│           │   └── paths.py
+│           ├── geometry
+│           │   ├── geometry.py
+│           │   ├── init_ui.py
+│           │   └── paths.py
+│           ├── input_data
+│           │   ├── init_ui.py
+│           │   ├── input_data.py
+│           │   └── paths.py
+│           ├── maxwell_interface
+│           │   ├── init_ui.py
+│           │   ├── maxwell_interface.py
+│           │   └── paths.py
+│           ├── mesh
+│           │   ├── init_ui.py
+│           │   ├── mesh.py
+│           │   └── paths.py
+│           ├── paths.py
+│           ├── widget
+│           │   ├── core
+│           │   │   ├── paths.py
+│           │   │   └── widget.py
+│           │   ├── paths.py
+│           │   └── utils
+│           │       ├── bind_input.py
+│           │       ├── paths.py
+│           │       ├── setup_calculation_widget.py
+│           │       ├── setup_geometry_widget.py
+│           │       ├── setup_input_data_widget.py
+│           │       ├── setup_maxwell_interface_widget.py
+│           │       ├── setup_mesh_widget.py
+│           │       └── setup_winding_widget.py
+│           └── winding
+│               ├── init_ui.py
+│               ├── paths.py
+│               └── winding.py
+└── sync_paths.py
+
+
+FILE: sync_paths.py
+
+import os
+import shutil
+from pathlib import Path
+
+def sync_paths():
+    root_dir = Path(__file__).parent.resolve()
+    source_file = root_dir / "paths.py"
+
+    if not source_file.exists():
+        print(f"Error: {source_file} not found at root.")
+        return
+
+    exclude_dirs = {'.git', '__pycache__', '.venv', '.idea', '.vscode', 'build', 'dist'}
+
+    for item in root_dir.rglob('*'):
+        if item.is_dir():
+            if any(part.startswith('.') or part in exclude_dirs for part in item.parts):
+                continue
+            
+            target_file = item / "paths.py"
+            
+            if item != root_dir:
+                # Logic xóa tệp cũ nếu tồn tại
+                if target_file.exists():
+                    try:
+                        os.remove(target_file)
+                        print(f"Removed old: {target_file}")
+                    except Exception as e:
+                        print(f"Failed to delete {target_file}: {e}")
+                
+                # Sao chép tệp mới từ gốc
+                try:
+                    shutil.copy2(source_file, target_file)
+                    print(f"Synced: {target_file}")
+                except Exception as e:
+                    print(f"Failed to copy to {target_file}: {e}")
+
+if __name__ == "__main__":
+    sync_paths()
+
+FILE: task.txt
+
+- Sửa phần đo chiều dài khe hở không khí ở chế độ không tải trong ansys maxwell 
+
+FILE: src\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\core_class\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\core_class\models\CylindricalMesh.py
+
+import numpy as np
+import pyvista as pv
+
+class CylindricalMesh:
+    def __init__(self, r_nodes=None, theta_nodes=None, z_nodes=None, periodic_boundary=True, adaptive_mesh_data = None):
+        """
+        Khởi tạo lưới hình trụ phục vụ mô phỏng máy điện.
+        Tự động tạo lưới tọa độ X, Y, Z từ các nút Cylindrical.
+        """
+        if r_nodes is None: r_nodes = np.linspace(0, 1, 2)
+        if theta_nodes is None: theta_nodes = np.linspace(0, np.pi, 2)
+        if z_nodes is None: z_nodes = np.linspace(0, 1, 2)
+
+        self.r_nodes = np.array(r_nodes)
+        self.theta_nodes = np.array(theta_nodes)
+        self.delta_theta = np.abs(self.theta_nodes[5] - self.theta_nodes[4])
+        self.z_nodes = np.array(z_nodes)
+        self.periodic_boundary = periodic_boundary
+
+        self.nr = len(self.r_nodes)
+        self.nt = len(self.theta_nodes)
+        self.nz = len(self.z_nodes)
+        
+        self.n_cells_r = max(1, self.nr - 1)
+        self.n_cells_t = max(1, self.nt - 1)
+        self.n_cells_z = max(1, self.nz - 1)
+        self.total_cells = self.n_cells_r * self.n_cells_t * self.n_cells_z
+        
+        # Tạo lưới tọa độ Cartesian (X, Y, Z) để PyVista có thể hiểu
+        self.R, self.Theta, self.Z = np.meshgrid(self.r_nodes, self.theta_nodes, self.z_nodes, indexing='ij')
+        self.X = self.R * np.cos(self.Theta)
+        self.Y = self.R * np.sin(self.Theta)
+        self.adaptive_mesh_data = adaptive_mesh_data
+
+    def show_detail_mesh(self):
+        pass
+
+    def get_cell_centers(self):
+        """Tính toán tọa độ tâm của từng cell trong lưới."""
+        r_c = (self.r_nodes[:-1] + self.r_nodes[1:]) / 2
+        t_c = (self.theta_nodes[:-1] + self.theta_nodes[1:]) / 2
+        z_c = (self.z_nodes[:-1] + self.z_nodes[1:]) / 2
+        return np.meshgrid(r_c, t_c, z_c, indexing='ij')
+
+    def to_pyvista_grid(self):
+        """Chuyển đổi dữ liệu sang StructuredGrid."""
+        return pv.StructuredGrid(self.X, self.Y, self.Z)
+
+    def show(self, show_edges=True, notebook=False, plotter=None, opacity=1.0, save_path=None):
+        """
+        Hiển thị lưới ở chế độ Đặc (Opaque):
+        - Bề mặt: Xám 50% (#808080).
+        - Cạnh: Đen (Black).
+        - Độ phân giải: MSAA 8x để nét vẽ sắc sảo trên Surface.
+        """
+        # Sử dụng theme Document để có nền trắng sạch sẽ
+        pv.set_plot_theme("document")
+        
+        if plotter is None:
+            pl = pv.Plotter(notebook=notebook, window_size=[1920, 1080])
+            pl.set_background("white")
+            own_plotter = True
+        else:
+            pl = plotter
+            own_plotter = False
+
+        # Ép khử răng cưa chất lượng cao nhất cho các đường lưới (Edges)
+        try:
+            pl.enable_anti_aliasing('msaa', multi_samples=8)
+        except:
+            pass
+
+        grid = self.to_pyvista_grid()
+
+        # THIẾT LẬP HIỂN THỊ ĐẶC (OPAQUE):
+        # opacity=1.0: Hoàn toàn không trong suốt.
+        # color="#808080": Màu xám trung tính (50%).
+        # edge_color="black": Nét vẽ đen sắc nét.
+        pl.add_mesh(grid, 
+                    show_edges=show_edges,
+                    color="#808080", 
+                    opacity=1.0,       # Thiết lập đặc 100%
+                    edge_color="black",
+                    line_width=1.5,
+                    smooth_shading=True,
+                    specular=0.2,      # Phản xạ nhẹ để nhìn rõ khối
+                    pickable=True)
+        
+        if own_plotter:
+            pl.view_isometric()
+            if save_path:
+                pl.screenshot(save_path, scale=4)
+            pl.show()
+            
+        return pl
+    
+    
+
+if __name__ == "__main__":
+    # Test hiển thị lưới ở chế độ Đặc - Xám - Nét Đen
+    r_arr = np.linspace(50, 100, 15)
+    theta_arr = np.linspace(0, np.pi, 35)
+    z_arr = np.linspace(0, 50, 5)
+    
+    mesh = CylindricalMesh(r_nodes=r_arr, theta_nodes=theta_arr, z_nodes=z_arr)
+    mesh.show()
+
+FILE: src\core\core_class\models\DataProcessor.py
+
+import os
+import paths
+import numpy as np
+import matplotlib.pyplot as plt
+import scienceplots
+
+from src.core.core_class.utils.for_data_processor.update_record import update_record
+from src.core.core_class.utils.for_data_processor.apply_jounal_style import apply_journal_style
+from src.core.core_class.utils.for_data_processor.plot_flux_linkage import plot_flux_linkage
+from src.core.core_class.utils.for_data_processor.plot_flux_linkage_no_load import plot_flux_linkage_no_load
+from src.core.core_class.utils.for_data_processor.plot_back_emf import plot_back_emf
+from src.core.core_class.utils.for_data_processor.plot_back_emf_no_load import plot_back_emf_no_load
+from src.core.core_class.utils.for_data_processor.plot_current import plot_current
+from src.core.core_class.utils.for_data_processor.plot_torque import plot_torque
+from src.core.core_class.utils.for_data_processor.plot_axial_force import plot_axial_force
+from src.core.core_class.utils.for_data_processor.plot_axial_force_no_load import plot_axial_force_no_load
+from src.core.core_class.utils.for_data_processor.plot_cogging_torque import plot_cogging_torque
+from src.core.core_class.utils.for_data_processor.plot_mechanical_power import plot_mechanical_power
+from src.core.core_class.utils.for_data_processor.plot_inductance_map import plot_inductance_map
+from src.core.core_class.utils.for_data_processor.plot_airgap_flux_density import plot_airgap_flux_density
+from src.core.core_class.utils.for_data_processor.plot_airgap_flux_density_no_load import plot_airgap_flux_density_no_load
+from src.core.core_class.utils.for_data_processor.create_report import create_report
+from src.core.core_class.utils.for_data_processor.plot_power_at_varying_current import plot_power_at_varying_current
+from src.core.core_class.utils.for_data_processor.plot_solver_history import plot_solver_history
+from mpl_toolkits.mplot3d import Axes3D
+
+class DataProcessor:
+    def __init__(self, motor):
+        self.motor = motor
+        self.plot_style = apply_journal_style()
+
+    def update_record(self):
+        return update_record(data_processor= self)
+
+    def plot_airgap_flux_density(self, horizontal_axis="mechanical_position", show_fem=True, show_harmonic=True, plot=True):
+        return plot_airgap_flux_density(data_processor=self, horizontal_axis=horizontal_axis, 
+                                        show_fem=show_fem, show_harmonic=show_harmonic, plot=plot)
+
+    def plot_airgap_flux_density_no_load(self, horizontal_axis="mechanical_position", show_fem=True, show_harmonic=True, plot=True):
+        return plot_airgap_flux_density_no_load(data_processor=self, horizontal_axis=horizontal_axis, 
+                                                show_fem=show_fem, show_harmonic=show_harmonic, plot=plot)
+    
+    def plot_flux_linkage(self, horizontal_axis="mechanical_position", show_fem=True, 
+                          show_dq=False, show_all_phase=False, plot=True):
+        return plot_flux_linkage(data_processor=self, horizontal_axis=horizontal_axis, 
+                                 show_fem=show_fem, show_dq=show_dq, 
+                                 show_all_phase=show_all_phase, plot=plot)
+    def plot_flux_linkage_no_load(self, horizontal_axis="mechanical_position", show_fem=True, 
+                          show_dq=False, show_all_phase=False, plot=True):
+        return plot_flux_linkage_no_load(data_processor=self, horizontal_axis=horizontal_axis, 
+                                 show_fem=show_fem, show_dq=show_dq, 
+                                 show_all_phase=show_all_phase, plot=plot)
+
+    def plot_back_emf(self, horizontal_axis="mechanical_position", show_fem=True, 
+                      show_all_phases=False, plot=True):
+        return plot_back_emf(data_processor=self, horizontal_axis=horizontal_axis, 
+                             show_fem=show_fem, show_all_phases=show_all_phases, plot=plot)
+    
+    def plot_back_emf_no_load(self, horizontal_axis="mechanical_position", show_fem=True, 
+                      show_all_phases=False, plot=True):
+        return plot_back_emf_no_load(data_processor=self, horizontal_axis=horizontal_axis, 
+                             show_fem=show_fem, show_all_phases=show_all_phases, plot=plot)
+    
+    def plot_current(self, horizontal_axis="mechanical_position", show_fem=False, plot=True):
+        return plot_current(data_processor=self, horizontal_axis=horizontal_axis, 
+                            show_fem=show_fem, plot=plot)
+
+    def plot_torque(self, horizontal_axis="mechanical_position", show_fem=True, plot=True, revert=False):
+        return plot_torque(data_processor=self, horizontal_axis=horizontal_axis, 
+                           show_fem=show_fem, plot=plot, revert=revert)
+    
+    def plot_axial_force(self, horizontal_axis="mechanical_position", show_fem=True, plot=True, revert=True):
+        return plot_axial_force(data_processor=self, horizontal_axis=horizontal_axis, 
+                                show_fem=show_fem, plot=plot, revert=revert)
+    
+    def plot_axial_force_no_load(self, horizontal_axis="mechanical_position", show_fem=True, plot=True, revert=True):
+        return plot_axial_force_no_load(data_processor=self, horizontal_axis=horizontal_axis, 
+                                show_fem=show_fem, plot=plot, revert=revert)
+    
+    def plot_cogging_torque(self, horizontal_axis="mechanical_position", show_fem=True, plot=True, revert=False, num_periods=1):
+        return plot_cogging_torque(data_processor=self, horizontal_axis=horizontal_axis, 
+                                   show_fem=show_fem, plot=plot, revert=revert, num_periods=num_periods)
+
+    def plot_mechanical_power(self, horizontal_axis="mechanical_position", show_fem=True, plot=True, revert=False):
+        return plot_mechanical_power(data_processor=self, horizontal_axis=horizontal_axis, 
+                                     show_fem=show_fem, plot=plot, revert=revert)
+
+    def plot_inductance_map(self, plot=True):
+        return plot_inductance_map(data_processor=self, plot=plot)
+    
+    def plot_power_at_varying_current(self, plot= True):
+        return plot_power_at_varying_current(data_processor=self, plot=plot)
+
+    def create_report(self):
+        return create_report(data_processor= self)
+
+    def plot_solver_history(self, step_index=0, plot_residual=True, plot_relaxation_factor=True, plot_relaxation_decay=False, plot=False, plot_convergence_threshold=True):
+        return plot_solver_history(
+            data_processor=self, 
+            step_index=step_index, 
+            plot_residual=plot_residual, 
+            plot_relaxation_factor=plot_relaxation_factor, 
+            plot_relaxation_decay=plot_relaxation_decay,
+            plot = plot,
+            plot_convergence_threshold=plot_convergence_threshold
+        )
+
+FILE: src\core\core_class\models\Drive.py
+
+import math
+import matplotlib.pyplot as plt
+import numpy as np
+
+pi = math.pi
+
+class Drive:
+    def __init__(self, motor):
+        self.mechanical = motor.mechanical
+        self.winding_data = motor.winding_data
+        self.geometry_data = motor.geometry_data
+        self.reluctance_network = motor.reluctance_network
+        self.drive_data = motor.drive_data
+        
+        self.i_rms = self.drive_data.i_rms
+        self.phase_advanced = self.drive_data.phase_advanced
+        
+        self._sync_dq_components()
+
+    def _sync_dq_components(self):
+        """Tính toán id, iq dựa trên i_rms và phase_advanced hiện tại."""
+        i_peak = self.i_rms * math.sqrt(2)
+        beta_rad = math.radians(self.phase_advanced)
+        # id am de tao tu truong nguoc chieu (flux weakening) neu beta > 0
+        self.id = -i_peak * math.sin(beta_rad)
+        self.iq = i_peak * math.cos(beta_rad)
+
+    @property
+    def pole_pairs(self):
+        return int(self.geometry_data.rotor.pole_number // 2)
+
+    @property
+    def phase_number(self):
+        return self.winding_data.phase
+
+    @property
+    def theta_e(self):
+        return self.mechanical.current_position * self.pole_pairs
+        
+    @property
+    def current_function(self):
+        functions = []
+        i_peak = self.i_rms * math.sqrt(2)
+        speed_rpm = getattr(self.mechanical, 'speed_rpm', 3000)
+        omega_e = (speed_rpm * 2 * pi / 60) * self.pole_pairs
+        beta_rad = math.radians(self.phase_advanced)
+        
+        for k in range(int(self.phase_number)):
+            angle_shift = (2 * pi * k) / self.phase_number
+            # Phi duoc tinh toan de khop 100% voi phep bien doi Park/Clarke nguoc
+            # Cong thuc: i_k = -i_peak * sin(omega_e*t - angle_shift + beta)
+            phi = -angle_shift + beta_rad
+            
+            func_str = f"-{round(i_peak, 4)} * sin({round(omega_e, 4)} * Time + ({round(phi, 4)}))A"
+            functions.append(func_str)
+        return functions
+
+    def set_control(self, i_rms, phase_advanced):
+        self.i_rms = i_rms
+        self.phase_advanced = phase_advanced
+        self.drive_data.i_rms = i_rms
+        self.drive_data.phase_advanced = phase_advanced
+        self._sync_dq_components()
+
+    def calculate_n_phase_currents(self):
+        """Phep bien doi Park nguoc chuan cho PMSM."""
+        theta_e = self.theta_e
+        # Phep tinh Alpha-Beta tu DQ
+        i_alpha = self.id * math.cos(theta_e) - self.iq * math.sin(theta_e)
+        i_beta  = self.id * math.sin(theta_e) + self.iq * math.cos(theta_e)
+        
+        current_phases = []
+        for k in range(int(self.phase_number)):
+            angle_shift = (2 * pi * k) / self.phase_number
+            # Phep bien doi Clarke nguoc (Alpha-Beta -> ABC)
+            i_k = i_alpha * math.cos(angle_shift) + i_beta * math.sin(angle_shift)
+            current_phases.append(i_k)
+        return np.array(current_phases)
+
+    def apply_winding_excitation(self, excitation = True):
+        currents = self.calculate_n_phase_currents()
+        if excitation is False:
+            currents *= 0.0
+
+        self.reluctance_network.update_reluctance_network(
+            winding_current = currents, 
+            update_for_winding_current = True
+        )
+
+    def apply_manual_winding_excitation(self, id, iq):
+        self.id = id
+        self.iq = iq
+        currents = self.calculate_n_phase_currents()
+        
+        self.reluctance_network.update_reluctance_network(
+            winding_current = currents, 
+            update_for_winding_current = True
+        )
+
+    def debug_current(self):
+        current_phases = self.calculate_n_phase_currents()
+        # Cau truc mang: [id, iq, i1, i2, ..., iN, current_position]
+        debug_array = np.concatenate(([self.id, self.iq], current_phases, [self.mechanical.current_position]))
+        
+        
+        print("\033[94mIn function Drive.debug_Current:\033[0m")
+        print("\033[94m{\033[0m")
+
+        print(debug_array)
+        print("\033[94m}\033[0m")
+        print("\033[94m\033[0m")
+
+        return debug_array
+    
+
+FILE: src\core\core_class\models\Element.py
+
+from src.core.core_class.utils.for_element.find_vacuum_reluctance import find_vacuum_reluctance
+from src.core.core_class.utils.for_element.extract_element_info import extract_element_info
+from src.core.core_class.utils.for_element.find_element_dimension import find_element_dimension
+from src.core.core_class.utils.for_element.find_minimum_reluctance import find_minimum_reluctance
+from src.core.core_class.utils.for_element.find_magnet_source import find_magnet_source
+from src.core.core_class.utils.for_element.find_element_segment_dimension_ratio import find_element_segment_dimension_ratio
+from src.core.core_class.utils.for_element.find_winding_source import find_winding_source
+from src.core.core_class.utils.for_element.find_branch_magnetic_source import find_branch_magnetic_source
+from src.core.core_class.utils.for_element.find_flux_direct import find_flux_direct
+from src.core.core_class.utils.for_element.get_neighbor_elements_position import get_neighbor_elements_position
+from src.core.core_class.utils.for_element.find_neighbor_elements import find_neighbor_elements
+from src.core.core_class.utils.for_element.find_flux_density import find_flux_density
+from src.core.core_class.utils.for_element.find_relative_permeability import find_relative_permeability
+from src.core.core_class.utils.for_element.find_reluctance_updated import find_reluctance_updated
+from src.core.core_class.utils.for_element.find_own_magnetic_potential import find_own_magnetic_potential
+from src.core.core_class.utils.for_element.find_flat_position import find_flat_position
+from src.core.core_class.utils.for_element.set_element_reluctance_at_zero import set_element_reluctance_at_zero
+from src.core.core_class.utils.for_element.get_element_volume import get_element_volume
+
+
+class Element:
+    def __init__(self,
+                 reluctance_network=None,
+                 position=None):
+        
+        self.position = position
+        self.flat_position = None
+        self.geometry = reluctance_network.geometry
+        self.material_database = reluctance_network.material_database
+        self.mesh = reluctance_network.mesh
+        self.magnetic_potential = reluctance_network.magnetic_potential
+        self.winding_current = reluctance_network.winding_current
+        self.elements = reluctance_network.elements
+        
+
+        info = extract_element_info(position=position,
+                                    geometry=self.geometry,
+                                    mesh=self.mesh)
+        
+        self.material = info.material # vectorized
+        self.dimension = info.dimension
+        self.dimension_ratio = find_element_segment_dimension_ratio(element=self).dimension_ratio
+        self.coordinate = info.coordinate
+
+        self.segment_magnet_source = info.magnet_source
+        self.magnetization_direction = info.magnetization_direction
+        self.magnet_source = find_magnet_source(element=self).magnet_source # vectorized
+
+        self.segment_winding_vector = info.winding_vector
+        self.winding_normal = info.winding_normal
+        self.element_winding_vector = None   # vectorized
+        self.volume_error = info.volume_error
+
+        dimension_calculated = find_element_dimension(coordinate=self.coordinate)
+        self.length = dimension_calculated.length # vectorized 
+        self.section_area = dimension_calculated.section_area
+        self.length_ratio = dimension_calculated.length_ratio
+
+        self.element_winding_vector = find_winding_source(element=self).element_winding_vector # 
+        self.winding_source = find_winding_source(element=self).winding_source   # vectorized 
+        self.magnetic_source = find_branch_magnetic_source(element=self).branch_magnetic_source  # vectorized
+
+        self.vacuum_reluctance = find_vacuum_reluctance(length=self.length,      # vectorized
+                                                        section_area=self.section_area).reluctance
+        
+        self.minimum_reluctance = find_minimum_reluctance(element=self).reluctance # vectorized
+
+        self.reluctance = self.minimum_reluctance.copy()   # vectorized
+        self.flux_direct = None 
+        self.flux_density_direct = None
+        self.flux_density_average = None
+        self.relative_permeability = None
+        self.d_relative_permeability_d_B = None
+        self.neighbor_elements_position = get_neighbor_elements_position(element=self).neighbor_elements_position
+        self.own_magnetic_potential = None
+
+        if self.flat_position is None:
+            self.flat_position = self.update_flat_position()
+
+        self.update_element(magnetic_potential= self.magnetic_potential,
+                            winding_current= self.winding_current,
+                            update_for_magnetic_potential= True,
+                            update_for_winding_current= True,
+                            material_relaxation_factor= 1.0,
+                            delta_mu_max= -1)
+
+    def update_flat_position(self):
+        self.flat_position= find_flat_position(element=self).flat_position
+        return self.flat_position
+    
+    def neighbor_elements(self):
+        return find_neighbor_elements(element=self).neighbor_elements
+
+    def update_element(self, 
+                       magnetic_potential=None, 
+                       winding_current=None,
+                       update_for_magnetic_potential = False,
+                       update_for_winding_current = False,
+                       material_relaxation_factor = 1.0,
+                       delta_mu_max=-1):
+        
+        if update_for_winding_current:
+            self.winding_current = winding_current
+            self.winding_source = find_winding_source(element=self).winding_source
+            self.magnetic_source = find_branch_magnetic_source(element=self).branch_magnetic_source
+
+        if update_for_magnetic_potential:
+            self.magnetic_potential = magnetic_potential
+            self.flux_direct = find_flux_direct(element=self).flux_direct
+
+            flux_density = find_flux_density(element=self)
+            self.flux_density_direct = flux_density.flux_density_direct
+            self.flux_density_average = flux_density.flux_density_average
+            
+            permeability_data = find_relative_permeability(element=self, 
+                                                           material_relaxation_factor = material_relaxation_factor,
+                                                           delta_mu_max= delta_mu_max)
+            self.relative_permeability = permeability_data.relative_permeability
+            self.d_relative_permeability_d_B = permeability_data.d_relative_permeability_d_B
+            
+            self.reluctance = find_reluctance_updated(element=self).reluctance
+            
+            self.own_magnetic_potential = find_own_magnetic_potential(element=self).own_magnetic_potential
+
+    def set_reluctance_minimum(self):
+        self.reluctance = self.minimum_reluctance.copy()
+
+    def set_reluctance_at_zero(self):
+        set_element_reluctance_at_zero(element= self)
+
+    def get_volume(self):
+        return get_element_volume(element=self)
+
+FILE: src\core\core_class\models\ElementLite.py
+
+import numpy as np
+
+class ElementLite:
+    __slots__ = [ 
+        'position', 
+        'material', 
+        'magnetization_direction', 
+        'flux_density_average', 
+        'symmetry_factor'
+    ]
+
+    def __init__(self, element):
+        self.position = element.position
+        self.material = str(element.material)
+        self.symmetry_factor = getattr(element, 'symmetry_factor', 1)
+        
+        if element.magnetization_direction is not None:
+            self.magnetization_direction = np.copy(element.magnetization_direction)
+        else:
+            self.magnetization_direction = None
+            
+        if element.flux_density_average is not None:
+            self.flux_density_average = np.copy(element.flux_density_average)
+        else:
+            self.flux_density_average = None
+
+    def to_dict(self):
+        return {slot: getattr(self, slot) for slot in self.__slots__}
+
+FILE: src\core\core_class\models\Geometry.py
+
+import numpy as np
+import pyvista as pv
+import ctypes
+
+
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(1)
+except Exception:
+    try:
+        ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
+
+class Geometry:
+    def __init__(self, geometry=None):
+        self.geometry = geometry if geometry is not None else []
+
+    def show(self, plotter=None, iron_color="#D3D3D3", magnet_color="#3498DB", 
+             coil_color="#E67E22", air_color="#E0F7FA", default_color="#3498DB", 
+             highlight_color="#FF00FF", show_axes=True):
+        """
+        Phương thức hiển thị hình học tối ưu hóa hiệu năng.
+        - Bỏ custom arrows.
+        - Sửa lỗi 'Picking already enabled'.
+        - Ưu tiên FPS khi xoay mô hình trên Surface.
+        """
+        
+        if not self.geometry:
+            print("Geometry is empty.")
+            return
+
+        # 1. Thiết lập Plotter
+        pv.set_plot_theme("document")
+        if plotter is None:
+            pl = pv.Plotter()
+            pl.set_background("white")
+            own_plotter = True
+        else:
+            pl = plotter
+            own_plotter = False
+
+        # 2. GIẢI QUYẾT LỖI PICKING: Vô hiệu hóa mọi bộ chọn cũ trước khi vẽ lại
+        try:
+            pl.disable_picking()
+        except:
+            pass
+
+        # 3. CẤU HÌNH ĐỒ HỌA NHẸ (Bỏ Shadows/PBR để tăng hiệu năng)
+        # Sử dụng Eye Dome Lighting (EDL) - cực kỳ nhẹ nhưng giúp nhìn rõ các hốc rãnh
+        pl.enable_eye_dome_lighting() 
+
+        selection_state = {'last_mesh': None}
+
+        # 4. VẼ CÁC THÀNH PHẦN HÌNH HỌC
+        for segment in self.geometry:
+            mesh_data = segment.mesh
+            if mesh_data is None: 
+                continue
+
+            # Sử dụng trực tiếp mesh, bỏ qua các bước .clean() tốn CPU
+            try:
+                pv_mesh = pv.wrap(mesh_data)
+            except: 
+                continue
+
+            # Xác định màu sắc và độ trong suốt dựa trên vật liệu
+            mat = str(segment.material).lower()
+            color, opacity = default_color, 1.0
+            
+            if "iron" in mat or "steel" in mat:
+                color = iron_color
+            elif "magnet" in mat:
+                color = magnet_color
+            elif "copper" in mat or "coil" in mat:
+                color = coil_color
+            elif "air" in mat:
+                color, opacity = air_color, 0.10 # Air để rất mờ để không gây nhiễu
+
+            # Lưu thông tin mô tả vào field_data (rất nhẹ, không tốn RAM)
+            info = f"Material: {segment.material}\nSegment ID: {getattr(segment, 'index', 'N/A')}"
+            pv_mesh.field_data["info"] = [info]
+            
+            # Rendering: Sử dụng Gouraud Shading tiêu chuẩn (nhanh hơn PBR gấp nhiều lần)
+            actor = pl.add_mesh(
+                pv_mesh, 
+                color=color, 
+                opacity=opacity, 
+                lighting=True,
+                smooth_shading=True, 
+                pickable=True,
+                show_edges=False # Tắt cạnh để giảm số lượng đường kẻ (Lines) cần vẽ
+            )
+            
+            # Lưu tham chiếu phục vụ logic Picking
+            pv_mesh._actor_ref = actor
+            pv_mesh._original_color = actor.prop.color 
+
+        # 5. LOGIC CHỌN ĐỐI TƯỢNG (PICKING)
+        def on_pick(mesh):
+            if mesh is None or not hasattr(mesh, '_actor_ref'): 
+                return
+            
+            last_mesh = selection_state['last_mesh']
+            
+            # Reset màu nếu nhấn lại đối tượng cũ
+            if last_mesh is mesh:
+                mesh._actor_ref.prop.color = getattr(mesh, '_original_color')
+                selection_state['last_mesh'] = None
+                pl.remove_actor('hud_info')
+                return
+                
+            # Đổi màu Highlight cho đối tượng mới
+            if last_mesh is not None: 
+                last_mesh._actor_ref.prop.color = getattr(last_mesh, '_original_color')
+            
+            mesh._actor_ref.prop.color = highlight_color
+            selection_state['last_mesh'] = mesh
+            
+            # Hiển thị nhãn thông tin ở góc màn hình
+            if "info" in mesh.field_data:
+                pl.add_text(
+                    f"Selected: {mesh.field_data['info'][0]}", 
+                    position='lower_left', 
+                    font_size=9, 
+                    color='black', 
+                    name='hud_info'
+                )
+
+        # Kích hoạt bộ chọn Mesh
+        pl.enable_mesh_picking(callback=on_pick, show=False, show_message=False)
+
+        # 6. TRỤC TỌA ĐỘ VÀ GÓC NHÌN
+        if show_axes:
+            # Sử dụng bộ trục tọa độ mặc định của PyVista (Xử lý bằng Shader nên cực nhanh)
+            pl.add_axes(line_width=2)
+
+        if own_plotter:
+            pl.view_isometric()
+            pl.show()
+            
+        return pl
+
+FILE: src\core\core_class\models\LoopFlux.py
+
+from typing import Any
+import numpy as np
+import dataclasses
+
+@dataclasses.dataclass
+class ValueAccess:
+    value: Any
+    valid: Any
+    flat_index: Any
+
+class LoopFLux:
+    def __init__(self,
+                 reluctance_network = None):
+        
+        self.data = None
+        
+        self.nr = None
+        self.nt = None
+        self.nz = None
+        self.total_size = None
+
+        self.Ort_size = None
+        self.Orz_size = None
+        self.Otz_size = None
+        self.global_size = None
+
+        if reluctance_network is not None:
+
+            self.nr = int(reluctance_network.mesh.n_cells_r)
+            self.nt = int(reluctance_network.mesh.n_cells_t)
+            self.nz = int(reluctance_network.mesh.n_cells_z)
+
+            self.total_size = (2 * self.nr * self.nt * self.nz) - (self.nt * self.nz) - (self.nr * self.nt) + 1 
+            
+            self.Ort_size = ((self.nr - 1) , self.nt, self.nz,(self.nr - 1) * self.nt, self.nz * (self.nr - 1) * self.nt  )
+            self.Orz_size = (self.nr - 1 , self.nz -1, self.nt,(self.nr - 1) * (self.nz -1), self.nt * (self.nr - 1) * (self.nz -1)  )
+            self.Otz_size = (self.nt , self.nz -1, 1, (self.nt)*(self.nz -1),1 * (self.nt)*(self.nz -1) )
+            self.global_size = 1
+            self.data = np.zeros(self.total_size)
+
+    def access_Ort_plane(self,   #(1)
+                         z_layer,
+                         position):
+        # position = (r_idex, theta_index)
+        
+        value = 0.0
+        valid = False
+        flat_index = None
+        begin_index = 0 
+
+        if z_layer < 0 or z_layer >= self.Ort_size[2]:
+            pass
+        else:
+            if  position[0] < 0 or position[0] >= self.Ort_size[0]:
+                pass
+            else:
+                t_index = position[1] % self.Ort_size[1]
+                # quy ước tốc độ tăng trong mảng: r>t>z
+
+                flat_index = begin_index + self.Ort_size[3] * z_layer + t_index * self.Ort_size[0] + position[0]
+                value = self.data[flat_index]
+                valid = True
+
+        return ValueAccess(value=value, valid=valid, flat_index=flat_index)
+                
+    def access_Orz_plane(self,   #(2)
+                         t_layer,
+                         position):
+        # position = (r_index, z_index)
+        # quy ước tốc độ tăng trong mảng r>z>t
+        value = 0.0
+        valid = False
+        flat_index = None
+        begin_index = self.Ort_size[4]
+        
+        t_layer_access = t_layer % self.nt
+
+        if position[0] < 0 or position[1] < 0:
+            pass
+        else:
+            if position[0] >= self.Orz_size[0] or position[1] >= self.Orz_size[1]:
+                pass
+            else:
+                # r > z > t
+                flat_index = begin_index + t_layer_access * self.Orz_size[3] + position[1] * self.Orz_size[0] + position[0]
+                value = self.data[flat_index]
+                valid = True
+                
+        return ValueAccess(value=value, valid=valid, flat_index=flat_index)
+    
+    def access_Otz_plane(self, #(3)
+                         r_layer,
+                         position):
+        
+        # position = (t_index, z_index)
+        # thứ tự tăng trong mảng: t>z>r
+        
+        value = 0.0
+        valid = False
+        flat_index = None
+        begin_index = self.Ort_size[4] + self.Orz_size[4]
+
+        if r_layer < 0 or r_layer >= self.Otz_size[2]:
+            pass 
+        else:
+            if position[1] < 0 or position[1] >= self.Otz_size[1]:
+                pass
+            else:
+                t_index = position[0] % self.Otz_size[0]
+                # t > z > r
+                flat_index = begin_index + r_layer * self.Otz_size[3] + position[1] * self.Otz_size[0] + t_index
+                value = self.data[flat_index]
+                valid = True
+
+        return ValueAccess(value=value, valid=valid, flat_index=flat_index)
+    
+    def access_global(self,
+                      position):
+        
+        # position = (r_index,z_index)
+        # quy ước biến vòng global xếp cuối cùng
+        # biến global chỉ nằm ở r_index = 0; z_index = 0 
+        value = 0.0
+        valid = False
+        flat_index = None
+        begin_index = self.Ort_size[4] + self.Orz_size[4] + self.Otz_size[4]
+
+        if position[0] == 0:
+            if position[1] == 0 : 
+                flat_index = begin_index
+                value = self.data[flat_index]
+                valid = True
+
+        return ValueAccess(value=value, valid=valid, flat_index=flat_index)
+
+
+
+FILE: src\core\core_class\models\MagneticPotential.py
+
+from dataclasses import dataclass
+import numpy as np
+from typing import Tuple
+
+@dataclass
+class Output:
+    value: float
+    valid: bool
+    index: int  # Sửa từ float thành int
+
+@dataclass
+class Output2:
+    three_dimension_index: Tuple[int, int, int]
+
+class MagneticPotential:
+    def __init__(self, data=None, periodic_boundary=True):
+        self.data = data
+        self.periodic_boundary = periodic_boundary
+
+    def retrieve(self, position):
+        i, j, k = position
+        nr, nt, nz = self.data.shape
+
+        # Kiểm tra biên cho chiều r (i) và z (k)
+        if not (0 <= i < nr and 0 <= k < nz):
+            return Output(value=0.0, valid=False, index=-1)
+
+        # Xử lý biên chu kỳ cho chiều t (j)
+        if self.periodic_boundary:
+            j = j % nt
+        elif not (0 <= j < nt):
+            return Output(value=0.0, valid=False, index=-1)
+
+        value = self.data[i, j, k]
+        
+        # SỬA LỖI: Công thức chuẩn cho Fortran Order (F)
+        # i là chiều biến thiên nhanh nhất, sau đó đến j, rồi đến k
+        flat_index = i + (j * nr) + (k * nr * nt)
+        
+        return Output(value=value.item(), valid=True, index=flat_index)
+    
+    def get_3D_index(self, position):
+        nr, nt, nz = self.data.shape
+        
+        # Logic này đúng với Fortran Order, khớp với công thức sửa ở trên
+        i = position % nr    
+        position = position // nr
+        j = position % nt  
+        k = position // nt 
+        
+        return Output2(three_dimension_index=(i, j, k))
+
+if __name__ == "__main__":
+    # Tạo dữ liệu ngẫu nhiên với thứ tự F (Fortran)
+    data = np.array(np.random.random((2, 3, 4)), order='F')
+    
+    magnetic_potential = MagneticPotential(data=data, periodic_boundary=True)
+    
+    # Test thử một điểm
+    test_pos = (1, 2, 3) # (i=1, j=2, k=3)
+    
+    # Lấy index phẳng từ hàm retrieve
+    output1 = magnetic_potential.retrieve(test_pos)
+    print(f"Giá trị tại {test_pos}: {output1.value:.4f}")
+    print(f"Flat Index tính được: {output1.index}")
+    
+    # Kiểm tra ngược lại bằng get_3D_index
+    output2 = magnetic_potential.get_3D_index(output1.index)
+    print(f"Tọa độ khôi phục từ index: {output2.three_dimension_index}")
+    
+    # Kiểm chứng sự nhất quán
+    assert output2.three_dimension_index == test_pos, "Lỗi: Index đi và về không khớp!"
+    print(">> Kiểm tra Logic thành công!")
+
+FILE: src\core\core_class\models\MaxwellIntegrationSurface.py
+
+import numpy as np
+import math 
+pi = math.pi 
+
+
+class MaxwellIntegrationSurface:
+    def __init__(self, 
+                 elements = None, 
+                 plane = "Ort",
+                 direction = 1):
+                 
+        
+        self.elements = elements
+        self.plane = plane
+        self.direction = direction
+        self.elements_list = None
+        self.mu_0 = 4 * math.pi * 1e-7
+
+    def create_plane(self, layer = -1 , a1 = 0, a2 = None, b1 = 0 ,b2 = None):
+        plane = self.plane
+        if plane == "Ort":
+            self.elements_list = self.elements[a1:a2,b1:b2,layer].flatten()
+
+        elif plane == "Orz": 
+            self.elements_list = self.elements[a1:a2,layer,b1:b2].flatten()
+
+        else: # Otz
+            self.elements_list = self.elements[layer,a1:a2,b1:b2].flatten()
+
+    def integrate_maxwell_stress_tensor(self):
+        """
+        Tích phân Maxwell Stress Tensor (MST) - Hệ mét (SI Units).
+        Trả về: np.array([Fr, Ft, Fz, Tz]) 
+        (Đơn vị: Newton và Newton-meter)
+
+        [0] : Radial force
+        [1] : Tangential force
+        [2] : Axial force
+        [3] : Torque
+        """
+        if self.elements_list is None:
+            return np.zeros(4)
+
+        
+
+        # Hàng 0: Nửa dưới/trong (direction -1), Hàng 1: Nửa trên/ngoài (direction 1)
+        row_idx = 1 if self.direction == 1 else 0
+        
+        results = np.zeros(4) 
+
+        for element in self.elements_list:
+            # 1. Trích xuất dữ liệu từ Element (Sử dụng hệ mét trực tiếp)
+            b_avg = element.flux_density_average
+            b_mag_sq = b_avg[3]**2
+            
+            # Cánh tay đòn: r = (r_in + r_out) / 2
+            r = (element.coordinate[0, 0] + element.coordinate[1, 0]) / 2
+            
+            sigma = np.zeros(3)
+            
+            # 2. Tính toán ứng suất dựa trên 3 loại mặt phẳng
+            if self.plane == "Ort":
+                # Mặt vành khăn (Pháp tuyến trục Z)
+                ds = element.section_area[row_idx, 2] # Sz
+                b_n = b_avg[2] * self.direction       # Bz * direction
+                
+                sigma[0] = (1.0 / self.mu_0) * (b_n * b_avg[0])
+                sigma[1] = (1.0 / self.mu_0) * (b_n * b_avg[1])
+                sigma[2] = (1.0 / self.mu_0) * (b_n * b_avg[2] - 0.5 * b_mag_sq * self.direction)
+
+            elif self.plane == "Orz":
+                # Mặt phẳng hướng tâm (Pháp tuyến trục Theta)
+                ds = element.section_area[row_idx, 1] # St
+                b_n = b_avg[1] * self.direction       # Bt * direction
+                
+                sigma[0] = (1.0 / self.mu_0) * (b_n * b_avg[0])
+                sigma[1] = (1.0 / self.mu_0) * (b_n * b_avg[1] - 0.5 * b_mag_sq * self.direction)
+                sigma[2] = (1.0 / self.mu_0) * (b_n * b_avg[2])
+
+            elif self.plane == "Otz":
+                # Mặt trụ biên (Pháp tuyến trục R)
+                ds = element.section_area[row_idx, 0] # Sr
+                b_n = b_avg[0] * self.direction       # Br * direction
+                
+                sigma[0] = (1.0 / self.mu_0) * (b_n * b_avg[0] - 0.5 * b_mag_sq * self.direction)
+                sigma[1] = (1.0 / self.mu_0) * (b_n * b_avg[1])
+                sigma[2] = (1.0 / self.mu_0) * (b_n * b_avg[2])
+
+            # 3. Tổng hợp lực và mô-men (r x dFt)
+            d_force = sigma * ds
+            results[0:3] += d_force
+            results[3]   += r * d_force[1] # Cánh tay đòn r nhân lực tiếp tuyến Ft
+
+        return results
+
+FILE: src\core\core_class\models\Mechanical.py
+
+import numpy as np 
+import math
+
+from src.core.motor_type.utils.for_create_geometry.find_symmetry_factor import find_symmetry_factor
+from src.core.motor_type.utils.for_create_geometry.find_cogging_period import find_cogging_period
+
+class Mechanical:
+    def __init__(self, motor):
+        self.motor = motor
+        self.geometry_data = motor.geometry_data
+        self.mechanical_data = motor.mechanical_data
+        self.shaft_speed = self.mechanical_data.shaft_speed
+        self.omega = (self.shaft_speed * 2 * np.pi) / 60
+
+        self.current_position = 0.0
+        self.step_rotated = 0
+        self.cogging_period_mech = find_cogging_period(geometry_data = self.geometry_data).period_mech
+        
+        self.symmetry_factor = find_symmetry_factor(geometry_data= self.geometry_data).symmetry_factor
+        self.slot_arc = (2*np.pi) / self.geometry_data.stator.slot_number
+        self.pole_arc = (2*np.pi) / self.geometry_data.rotor.pole_number
+
+        print(f"\033[94mIn function Mechanical.__init__:\033[0m")
+        print("\033[94m{\033[0m")
+        print(f"\033[94m    cogging_period_mech: {self.cogging_period_mech} rad ({math.degrees(self.cogging_period_mech)} deg)\033[0m")
+        print(f"\033[94m    slot_arc: {self.slot_arc} rad ({math.degrees(self.slot_arc)} deg)\033[0m")
+        print(f"\033[94m    pole_arc: {self.pole_arc} rad ({math.degrees(self.pole_arc)} deg)\033[0m")
+        print(f"\033[94m    symmetry_factor: {self.symmetry_factor}\033[0m")
+        print("\033[94m}\033[0m\n")
+        
+    
+    def reset_motor_position(self):
+        motor = self.motor
+        step_rotated = int(self.step_rotated)
+        if step_rotated != 0:
+            print(f"\033[94mIn function Mechanical.reset_motor_position:\033[0m")
+            print("\033[94m{\033[0m")
+            motor.rotate_rotor(n_step = - step_rotated)
+            print(f"\033[94m    Success: rotated {-step_rotated} step, current_position: {motor.mechanical.current_position}\033[0m")
+            print("\033[94m}\033[0m\n")
+
+FILE: src\core\core_class\models\ReluctanceNetwork.py
+
+# Core Class Utils
+
+from src.core.core_class.utils.for_reluctance_network.find_geometry_dimension_in_mesh import find_geometry_dimension_in_mesh
+from src.core.core_class.utils.for_reluctance_network.create_elements import create_elements
+from src.core.core_class.utils.for_reluctance_network.add_elements_lite import add_elements_lite
+from src.core.core_class.utils.for_reluctance_network.show_reluctance_network import show_reluctance_network
+from src.core.core_class.utils.for_reluctance_network.create_system_variable import create_system_variable
+from src.core.core_class.utils.for_reluctance_network.create_winding_current import create_winding_current
+from src.core.core_class.utils.for_reluctance_network.update_reluctance_network import update_reluctance_network
+from src.core.core_class.utils.for_reluctance_network.set_minimum_reluctance import set_minimum_reluctance
+from src.core.core_class.utils.for_reluctance_network.rotate_reluctance_network import rotate_reluctance_network
+from src.core.core_class.utils.for_reluctance_network.set_reluctance_at_zero import set_reluctance_at_zero
+from src.core.core_class.utils.for_reluctance_network.get_flux_linkage import get_flux_linkage
+from src.core.core_class.utils.for_reluctance_network.access_elements import access_elements
+from src.core.core_class.utils.for_reluctance_network.display_reluctance_network import display_reluctance_network
+from src.core.core_class.utils.for_reluctance_network.get_geometric_error import get_geometric_error
+from src.core.core_class.utils.for_reluctance_network.display_elements import display_elements
+from src.core.core_class.utils.for_reluctance_network.create_vectorized_elements import init_vectorized_elements
+from src.core.core_class.utils.for_reluctance_network.update_elements_from_vectorized import update_elements_from_vectorized
+from src.core.core_class.utils.for_reluctance_network.get_airgap_flux_density import get_airgap_flux_density
+
+# Solver Core
+from src.core.solver.model.Solver import Solver
+from src.core.solver.core.create_magnetic_potential_equation import create_magnetic_potential_equation
+from src.core.solver.core.solve import solve
+
+class ReluctanceNetwork:
+    def __init__(self,
+                 motor = None,
+                 geometry = None,
+                 mesh = None,
+                 magnetic_potential = None,
+                 winding_current = None,
+                 callback = None):
+        self.motor = motor
+        self.geometry_data = motor.geometry_data
+        self.mechanical = motor.mechanical
+        self.symmetry_factor = motor.mechanical.symmetry_factor
+        self.calculation_data = motor.calculation_data
+        self.vectorized_optimization = self.calculation_data.general_options.vectorized_optimization
+        self.material_database = motor.material_database
+        self.geometry = geometry
+        self.geometric_error = 0.0
+        self.mesh = mesh
+        self.system_variable = "magnetic_potential"
+        self.magnetic_potential = magnetic_potential
+        self.winding_current = winding_current
+        self.vectorized_elements = None
+        
+        find_geometry_dimension_in_mesh(geometry= geometry,
+                                        mesh= mesh)
+        
+        self.winding_current = create_winding_current(reluctance_network=self)
+
+        system_variable_data = create_system_variable(reluctance_network=self)
+        self.magnetic_potential = system_variable_data.magnetic_potential
+
+        self.elements = None
+        self.elements = self.create_elements(callback = callback)
+
+        self.vectorized_elements = init_vectorized_elements(reluctance_network= self)
+        
+        
+        self.list_elements_lite = None
+
+        self.solver = Solver(reluctance_network= self)
+
+    def create_elements(self,callback = None):
+        return create_elements(reluctance_network= self, callback = callback)
+    
+    def add_elements_lite(self):
+        add_elements_lite(reluctance_network = self)
+    
+    def access_elements(self,position):
+        return access_elements(reluctance_network=self,
+                               position=position)
+
+    def update_reluctance_network(self,
+                                  magnetic_potential = None,
+                                  winding_current = None,
+                                  update_for_magnetic_potential = False,
+                                  update_for_winding_current = False,
+                                  material_relaxation_factor = 1.0,
+                                  delta_mu_max=-1):
+        
+        update_reluctance_network(reluctance_network=self,
+                                  magnetic_potential = magnetic_potential,
+                                  winding_current = winding_current,
+                                  update_for_magnetic_potential= update_for_magnetic_potential,
+                                  update_for_winding_current = update_for_winding_current,
+                                  material_relaxation_factor = material_relaxation_factor,
+                                  delta_mu_max= delta_mu_max)
+
+    def set_minimum_reluctance(self):
+        set_minimum_reluctance(reluctance_network=self)
+
+    def set_reluctance_at_zero(self):
+        set_reluctance_at_zero(reluctance_network = self)
+
+    def create_magnetic_potential_equation(self,
+                                           load_factor = 1.0,
+                                           debug = False):
+        return create_magnetic_potential_equation(reluctance_network= self,
+                                                  load_factor= load_factor,
+                                                  debug = debug)
+    
+    def rotate(self,
+               z_indices = [0,1,2],
+               n_step = 1):
+        rotate_reluctance_network(reluctance_network = self,
+                              z_indices = z_indices,
+                              n_step = n_step)
+
+    def get_flux_linkage(self):
+        return get_flux_linkage(reluctance_network=self)
+    
+
+    def get_geometric_error(self):
+        self.geometric_error = get_geometric_error(reluctance_network=self)
+        
+    def display(self,plotter = None):
+        return display_reluctance_network(reluctance_network=self, plotter = plotter)
+    
+    def show_elements(self):
+        return display_elements(reluctance_network=self)
+    
+    def refresh_elements(self):
+        update_elements_from_vectorized(reluctance_network= self)
+    
+    def export_airgap_flux_density(self,path_sweep = [0,-1,0]):
+        return get_airgap_flux_density(reluctance_network= self, path_sweep= path_sweep)
+
+FILE: src\core\core_class\models\Segment.py
+
+import numpy as np 
+
+class Segment:
+    def __init__(self,
+                 mesh=None,
+                 material="air",
+                 magnet_source=0.0,
+                 magnetization_direction=np.array([0., 0., 1.]),
+                 winding_vector=np.array([0., 0., 0.]),
+                 winding_normal=np.array([0., 0., 1.]),
+                 dimension=np.array([0., 0., 0.])): 
+        
+        self.mesh = mesh
+        self.material = material
+        self.magnet_source = float(magnet_source)
+        
+        self.magnetization_direction = np.array(magnetization_direction, dtype=float)
+        self.winding_vector = np.array(winding_vector, dtype=float)
+        self.winding_normal = np.array(winding_normal, dtype=float)
+
+        if dimension is None:
+            self.dimension = np.array([0., 0., 0.], dtype=float)
+        else:
+            self.dimension = np.array(dimension, dtype=float)
+            
+            if self.dimension.size != 3:
+                raise ValueError("Dimension phải là mảng chứa 3 phần tử [r, theta, z]")
+
+
+    @property
+    def volume(self):
+        """Trả về thể tích thực từ đối tượng Trimesh."""
+        if self.mesh is not None:
+            return self.mesh.volume
+        return 0.0
+
+
+    def __repr__(self):
+        return (f"Segment(mat='{self.material}', "
+                f"dim={self.dimension})")
+
+
+
+
+FILE: src\core\core_class\models\VectorizedElements.py
+
+import numpy as np
+from src.core.core_class.utils.for_vectorized_elements.create_vectorized_elements import create_vectorized_elements
+from src.core.core_class.utils.for_vectorized_elements.update_permeability import update_permeability
+from src.core.core_class.utils.for_vectorized_elements.update_reluctance import update_reluctance
+from src.core.core_class.utils.for_vectorized_elements.update_vectorized_flux_direct import update_vectorized_flux_direct
+from src.core.core_class.utils.for_vectorized_elements.update_vectorized_flux_density_direct import update_vectorized_flux_density
+from src.core.core_class.utils.for_vectorized_elements.update_vectorized_flux_density_average import update_vectorized_flux_density_average
+from src.core.core_class.utils.for_vectorized_elements.update_winding_current import reload_winding_current
+from src.core.core_class.utils.for_vectorized_elements.update_vectorized_winding_source import update_vectorized_winding_source
+from src.core.core_class.utils.for_vectorized_elements.update_vectorized_magnetic_source import update_vectorized_magnetic_source
+from src.core.core_class.utils.for_vectorized_elements.update_vectorized_elements import update_for_vectorized_elements
+from src.core.core_class.utils.for_vectorized_elements.rotate_for_vectorized_elements import rotate_for_vectorized_elements
+
+
+class VectorizedElements:
+    def __init__(self, reluctance_network):
+        self.reluctance_network = reluctance_network
+        self.init_vectorized_elements()
+        
+    def init_vectorized_elements(self):
+        create_vectorized_elements(vectorized_elements=self)
+    
+    def update_relative_permeability(self, material_relaxation_factor=1.0, delta_mu_max=-1):
+        update_permeability(
+            vectorized_elements=self, 
+            material_relaxation_factor=material_relaxation_factor, 
+            delta_mu_max=delta_mu_max
+        )
+    
+    def update_vectorized_reluctance(self):
+        update_reluctance(vectorized_elements= self)
+
+    def update_flux_direct(self):
+        update_vectorized_flux_direct(vectorized_elements= self)    
+
+    def update_flux_density_direct(self):
+        update_vectorized_flux_density(vectorized_elements=self)
+
+    def update_flux_density_average(self):
+        update_vectorized_flux_density_average(vectorized_elements=self)
+    
+    def update_winding_current(self):
+        reload_winding_current(vectorized_elements=self)
+
+    def update_winding_source(self):
+        update_vectorized_winding_source(vectorized_elements= self)
+
+    def update_magnetic_source(self):
+        update_vectorized_magnetic_source(vectorized_elements= self)
+
+    def update_vectorized_elements(self,
+                                   magnetic_potential = None,
+                                   winding_current = None,
+                                   update_for_magnetic_potential = False,
+                                   update_for_winding_current =False,
+                                   material_relaxation_factor =1.0,
+                                   delta_mu_max = -1):
+        
+        update_for_vectorized_elements(vectorized_elements= self,
+                                       magnetic_potential= magnetic_potential,
+                                       winding_current= winding_current,
+                                       update_for_magnetic_potential= update_for_magnetic_potential,
+                                       update_for_winding_current= update_for_winding_current,
+                                       material_relaxation_factor= material_relaxation_factor,
+                                       delta_mu_max= delta_mu_max
+                                       )
+        
+    def rotate_vectorized_elements(self,
+                                   z_indices = [0,1,2],
+                                   n_step = 1):
+        rotate_for_vectorized_elements(vectorized_elements=self,
+                                       z_indices= z_indices,
+                                       n_step= n_step)
+    
+    
+
+FILE: src\core\core_class\models\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\material\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\material\core\lookup_BH_curve.py
+
+import numpy as np
+from dataclasses import dataclass
+from typing import Union
+
+MU0 = 4 * np.pi * 1e-7
+
+@dataclass
+class Output:
+    mu_r: Union[float, np.ndarray]
+    dmu_r_dB: Union[float, np.ndarray]
+
+def lookup_BH_curve(
+    B_input,
+    material_database,
+    return_du_dB=False,
+    material_filter=None,
+    invert=False
+) -> Output:
+    
+    is_scalar = np.isscalar(B_input)
+    B_array = np.atleast_1d(np.asarray(B_input, dtype=float))
+    shape_B = B_array.shape
+
+    if B_array.ndim == 1:
+        B_array = B_array.reshape(-1, 1)
+
+    m, n = B_array.shape
+
+    if material_filter is None:
+        material_filter = np.full((1, n), 2, dtype=int)
+    else:
+        material_filter = np.asarray(material_filter, dtype=int).reshape(1, -1)
+        if material_filter.shape[1] != n:
+            raise ValueError("material_filter must have shape (1, n)")
+
+    material_filter_2d = np.repeat(material_filter, m, axis=0)
+
+    B_TABLE = np.asarray(material_database.iron.B_H_curve["B_data"], dtype=float)
+    H_TABLE = np.asarray(material_database.iron.B_H_curve["H_data"], dtype=float)
+    B_min, B_max = B_TABLE[0], B_TABLE[-1]
+
+    B_clip = np.clip(np.abs(B_array), B_min, B_max)
+    H_val = np.interp(B_clip, B_TABLE, H_TABLE)
+
+    delta_B = 1e-3
+    H_delta = np.interp(delta_B, B_TABLE, H_TABLE)
+    mu_at_zero = delta_B / (H_delta + 1e-15)
+    mu_iron = np.where(np.abs(H_val) < 1e-9,
+                       mu_at_zero,
+                       B_clip / (H_val + 1e-15)) / MU0
+
+    if return_du_dB:
+        h = 1e-4
+        B_plus = np.clip(B_clip + h, B_min, B_max)
+        B_minus = np.clip(B_clip - h, B_min, B_max)
+        H_plus = np.interp(B_plus, B_TABLE, H_TABLE)
+        H_minus = np.interp(B_minus, B_TABLE, H_TABLE)
+        mu_plus = np.where(np.abs(H_plus) < 1e-9, mu_at_zero, B_plus / (H_plus + 1e-15)) / MU0
+        mu_minus = np.where(np.abs(H_minus) < 1e-9, mu_at_zero, B_minus / (H_minus + 1e-15)) / MU0
+        denom = (B_plus - B_minus)
+        dmu_iron = np.where(np.abs(denom) < 1e-15, 0.0, (mu_plus - mu_minus) / denom)
+    else:
+        dmu_iron = np.zeros_like(mu_iron)
+
+    mu_result = np.empty_like(B_array)
+    dmu_result = np.empty_like(B_array)
+
+    mask_air = (material_filter_2d == 0)
+    mask_magnet = (material_filter_2d == 1)
+    mask_iron = (material_filter_2d == 2)
+
+    mu_result[mask_air] = material_database.air.relative_permeance
+    mu_result[mask_magnet] = material_database.magnet.relative_permeance
+    mu_result[mask_iron] = mu_iron[mask_iron]
+
+    dmu_result[mask_air | mask_magnet] = 0.0
+    dmu_result[mask_iron] = dmu_iron[mask_iron]
+
+    if invert:
+        mu_old = mu_result.copy()
+        mu_result = 1.0 / (mu_old + 1e-30)
+        
+        if return_du_dB:
+            dmu_result = -1.0 * (mu_result ** 2) * dmu_result
+
+    if return_du_dB:
+        dmu_result = dmu_result * np.sign(B_array)
+
+    final_mu = None
+    final_dmu = None
+
+    if is_scalar:
+        final_mu = mu_result.item()
+        final_dmu = dmu_result.item()
+    elif len(shape_B) == 1:
+        final_mu = mu_result.ravel()
+        final_dmu = dmu_result.ravel()
+    else:
+        final_mu = mu_result.reshape(shape_B)
+        final_dmu = dmu_result.reshape(shape_B)
+
+    return Output(mu_r=final_mu, dmu_r_dB=final_dmu)
+
+FILE: src\core\material\core\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\material\models\Iron.py
+
+import numpy as np
+
+class Iron:
+    def __init__(self, name: str):
+        self.name = name
+        if name == "M350-50A":
+            self.B_H_curve = {
+                "B_data": np.array([
+                    0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9,
+                    1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9,
+                    1.956, 2.1, 2.2, 2.2701, 2.4
+                ]),
+                "H_data": np.array([
+                    0.0, 34.8, 46.0, 53.7, 60.6, 67.4, 74.6, 82.6, 91.8, 103.0,
+                    119.0, 141.0, 178.0, 250.0, 455.0, 1180.0, 3020.0, 6100.0,
+                    10700.0, 25000.0, 35000.0, 75000.0, 115000.0, 150000.0, 229580.0
+                ])
+            }
+        
+        elif name == "steel_1008":
+            self.B_H_curve = {
+                "B_data": np.array([
+                    0.0, 0.2402, 0.8654, 1.1106, 1.2458, 1.331, 1.5, 1.6, 1.683, 
+                    1.741, 1.78, 1.905, 2.025, 2.085, 2.13, 2.165, 2.28, 2.485, 2.5851
+                ]),
+                "H_data": np.array([
+                    0.0, 159.2, 318.3, 477.5, 636.6, 795.8, 1591.5, 3183.1, 4774.6, 
+                    6366.2, 7957.7, 15915.5, 31831.0, 47746.5, 63662.0, 79577.5, 
+                    159155.0, 318310.0, 397887.0
+                ])
+            }
+
+        else:   
+            raise ValueError(f"Iron '{name}' not found")
+        
+        self.backup_B_H_curve = None
+
+FILE: src\core\material\models\Magnet.py
+
+class Magnet:
+    def __init__(self, name: str):
+        self.name = name
+        if name == "N30UH":
+            self.relative_permeance = 1.05
+            self.coercivity = 852000.0
+        elif name == "NdFe30":
+            self.relative_permeance = 1.0445730167132
+            self.coercivity = 838000.0
+        else:
+            raise ValueError(f"Magnet '{name}' not found")
+
+FILE: src\core\material\models\MaterialDataBase.py
+
+import math
+import numpy as np
+from src.core.material.models.Iron import Iron
+from src.core.material.models.Magnet import Magnet
+from src.core.material.utils.smooth_BH_curve import smooth_BH_curve
+from src.core.material.utils.staircase_permeability import staircase_permeability
+from src.core.material.utils.continuous_permeability import continuous_permeability
+
+
+PI = math.pi
+
+class Air:
+    def __init__(self, name="default"):
+        self.name = name
+        self.relative_permeance = 1.
+
+class MaterialDataBase:
+    def __init__(self, air="default", magnet_type= "NdFe30", iron_type="steel_1008"):
+        self.air = Air(air)
+        self.magnet = Magnet(magnet_type)
+        self.iron = Iron(iron_type)
+
+    def staircase_permeability(self,num_step = 10):
+        staircase_permeability(iron=self.iron, 
+                               num_steps= num_step)
+        
+    def continuous_permeability(self):
+        continuous_permeability(iron = self.iron)
+        
+
+FILE: src\core\material\models\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\motor_type\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\motor_type\models\Container.py
+
+from dataclasses import dataclass
+
+@dataclass
+class Container:
+    def __init__(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
+
+    def __repr__(self):
+        items = (f"{k}={v!r}" for k, v in self.__dict__.items())
+        return f"Storage({', '.join(items)})"
+
+FILE: src\core\motor_type\models\MotorStateManager.py
+
+from types import SimpleNamespace
+
+class MotorStateManager:
+    def __init__(self):
+        self.ready_state = SimpleNamespace(
+            material_database = False,
+            winding_data      = False,
+            mechanical        = False,
+            geometry          = False,
+            calculation_data  = False,
+            mesh              = False,
+            reluctance_network = False,
+            drive             = False
+        )
+        
+        self._order = [
+            "material_database", "winding_data", "mechanical", 
+            "geometry", "calculation_data", "mesh", 
+            "reluctance_network", "drive"
+        ]
+        
+        self._root_components = ["material_database", "winding_data"]
+
+        self._reload_map = {
+            "material_database": "reload_material",
+            "winding_data": "reload_winding",
+            "mechanical": "reload_mechanical",
+            "geometry": "reload_geometry",
+            "calculation_data": "reload_calculation_data",
+            "mesh": "reload_mesh",
+            "reluctance_network": "reload_reluctance_network",
+            "drive": "reload_drive"
+        }
+
+    def just_changed(self, component_name):
+        if component_name == "geometry" or component_name in self._root_components:
+            for item in self._order:
+                setattr(self.ready_state, item, False)
+        else:
+            found = False
+            for item in self._order:
+                if item == component_name:
+                    found = True
+                if found:
+                    setattr(self.ready_state, item, False)
+
+    def require(self, motor, component_name, callback=None):
+        for item in self._order:
+            if not getattr(self.ready_state, item):
+                arg_name = self._reload_map[item]
+                self.reload(motor, callback=callback, **{arg_name: True})
+            
+            if item == component_name:
+                break
+
+    def reload(self, motor, callback=None, **kwargs):
+        state = self.ready_state
+
+        def send_status(msg):
+            if callback: callback(msg)
+
+        if kwargs.get('reload_material'):
+            send_status("Initializing material database...")
+            motor.create_material_database()
+            state.material_database = True
+
+        if kwargs.get('reload_winding'):
+            send_status("Generating motor winding analysis...")
+            motor.create_winding()
+            state.winding_data = True
+
+        if kwargs.get('reload_mechanical'):
+            send_status("Configuring mechanical properties...")
+            motor.create_mechanical()
+            state.mechanical = True
+
+        if kwargs.get('reload_geometry'):
+            send_status("Creating motor geometry...")
+            motor.create_geometry()
+            state.geometry = True
+
+        if kwargs.get('reload_calculation_data'):
+            send_status("Updating calculation parameters...")
+            motor.create_calculation_data() # Đã thêm dòng này để đồng bộ
+            state.calculation_data = True
+
+        if kwargs.get('reload_mesh'):
+            send_status("Generating adaptive mesh...")
+            motor.create_adaptive_mesh()
+            state.mesh = True
+
+        if kwargs.get('reload_reluctance_network'):
+            send_status("Building Reluctance Network model...")
+            motor.create_reluctance_network(callback=callback)
+            state.reluctance_network = True
+
+        if kwargs.get('reload_drive'):
+            send_status("Applying drive excitation...")
+            motor.create_drive()
+            state.drive = True
+
+        return motor
+
+
+ 
+
+FILE: src\core\motor_type\models\axial_flux_motor_type_1.py
+
+import math
+import numpy as np
+from types import SimpleNamespace
+from src.core.motor_type.models.MotorStateManager import MotorStateManager
+from src.core.core_class.models.Drive import Drive
+from src.core.core_class.models.Mechanical import Mechanical
+from src.core.material.models.MaterialDataBase import MaterialDataBase
+from src.core.core_class.models.ReluctanceNetwork import ReluctanceNetwork
+from src.core.core_class.models.DataProcessor import DataProcessor
+
+from src.core.motor_type.utils.for_winding.generate_motor_winding_analysis import generate_motor_winding_analysis
+from src.core.motor_type.utils.for_axial_flux_motor_type_1.create_geometry import create_geometry
+from src.core.motor_type.utils.for_axial_flux_motor_type_1.rotate_rotor import rotate_rotor
+from src.core.motor_type.utils.for_axial_flux_motor_type_1.create_adaptive_mesh import create_adaptive_mesh
+from src.core.motor_type.utils.for_show.show_motor import show_motor
+from src.core.solver.core.analysis_motor import analysis_motor
+from src.core.motor_type.utils.for_axial_flux_motor_type_1.maxwell_stress_tensor import maxwell_stress_tensor
+from src.core.motor_type.utils.for_axial_flux_motor_type_1.airgap_flux_density_export import airgap_flux_density_export
+
+from src.core.motor_type.utils.for_axial_flux_motor_type_1.export_to_maxwell import export_to_maxwell
+
+from src.core.motor_type.utils.for_export_maxwell.update_maxwell_settings import update_maxwell_settings
+from src.core.motor_type.utils.for_save_load.prepare_to_save import prepare_to_save
+
+from src.core.ansys_maxwell.rmxprt.motor_type.axial_flux_motor.export_to_rmxprt import export_to_rmxprt
+from src.core.motor_type.utils.for_sweep_parameter.sweep_stator_current import sweep_stator_current
+
+from src.core.solver.utils.update_theta_by_point import update_theta_by_point
+
+pi = math.pi
+class AxialFluxMotorType1:
+    def __init__(self):
+        self.motor_type = "axial_flux_motor_type_1"
+        self.motor_state_manager = MotorStateManager()
+        self.data_processor = DataProcessor(motor=self)
+
+        self.material_database = None
+        self.winding_data = None
+        self.mechanical = None
+        self.geometry = None
+        self.calculation_data = None
+        self.mesh = None
+        self.reluctance_network = None
+        self.drive = None
+        self.record = SimpleNamespace()
+    
+        self.material_data = SimpleNamespace(
+            air         = "default",
+            magnet_type = "NdFe30",
+            iron_type   = "steel_1008"
+        )
+
+        self.winding_data = SimpleNamespace(
+            phase          = 3,
+            turns          = 20,
+            throw          = 1,
+            parallel_path  = 1,
+            winding_layer  = 2,
+            mmf_offset     = 0.0,
+            winding_matrix = None,
+            slot_winding   = None,
+            fig_layout     = None,
+            fig_polar      = None,
+            fig_star       = None,
+            fig_mmf        = None,
+            fig_wf         = None
+        )
+
+        self.mechanical_data = SimpleNamespace(
+            shaft_speed = 3000
+        )
+
+        self.geometry_data = SimpleNamespace(
+            stator = SimpleNamespace(
+                slot_number          = 15,
+                stator_lam_dia       = 150 * 1e-3,
+                stator_bore_dia      = 70 * 1e-3,
+                slot_opening         = 2 * 1e-3,
+                wdg_extension_inner  = 0,
+                wdg_extension_outer  = 0,
+                slot_width           = 7 * 1e-3,
+                slot_depth           = 15 * 1e-3,
+                slot_corner_radius   = 0,
+                tooth_tip_depth      = 2 * 1e-3,
+                tooth_tip_angle      = 30,
+                stator_length        = 25 * 1e-3
+            ),
+            rotor = SimpleNamespace(
+                pole_number          = 10,
+                rotor_lam_dia        = 150 * 1e-3,
+                magnet_arc           = 160,
+                magnet_embed_depth   = 5 * 1e-3,
+                magnet_depth         = 30 * 1e-3,
+                magnet_segments      = 1,
+                banding_depth        = 0 * 1e-3,
+                shaft_dia            = 0 * 1e-3,
+                shaft_hole_diameter  = 70 * 1e-3,
+                airgap               = 1.5 * 1e-3,
+                magnet_length        = 3 * 1e-3,
+                rotor_length         = 6 * 1e-3
+            ),
+            geometry_option = SimpleNamespace(
+                synchronize_with_rmxprt = True,
+                rotor_mechanical_synchronized = 0.0
+            )
+        )
+
+        self.calculation_data = SimpleNamespace(
+            convergence_settings = SimpleNamespace(
+                enable_potential_tracking = False,
+                max_iteration          = 50,
+                force_use_full_iteration = False, 
+                exact_residual_error   = False,
+                minimum_iteration_required = -1,
+                max_relative_residual  = 0.1 * 1e-2,
+                material_relax         = 0.35,
+                damping_factor         = 1.0,
+                relaxation_history     = None,
+                relaxation_decay = 0.5
+            ),
+            general_options = SimpleNamespace(
+                n_point                = 40,
+                solve_standard         = True,
+                solve_under_no_load    = False,
+                solve_on_load          = True,
+                solve_cogging          = False,
+                solve_smooth_torque    = False,
+                solve_only_1_step      = False,
+                vectorized_optimization = True,
+                get_geometric_error    = False,
+                debug                  = True
+            ),  
+            export_inductance_options = SimpleNamespace(
+                export_inductance = False,
+                current_min       = 1.0,
+                current_max       = 15.0,
+                current_resolution = 10
+            ),
+            sweep_stator_current = SimpleNamespace(
+                clear_history = False,
+                current_min = 0.0,
+                current_max = 25.0,
+                delta_current = 1.5,
+                solve_FEM   = True,
+                solve_MBGRN = True
+            )  
+        )
+
+        self.adaptive_mesh_data = SimpleNamespace(
+            n_r_in          = 1,
+            n_r_1           = 4,
+            n_r_2           = 7,
+            n_r_3           = 4,
+            n_r_out         = 1,
+            n_theta         = 120,
+            n_z_in_air      = 1,
+            n_z_rotor_yoke  = 3,
+            n_z_magnet      = 3,
+            n_z_airgap      = 5,
+            n_z_tooth_tip_1 = 2,
+            n_z_tooth_tip_2 = 6,
+            n_z_tooth_body  = 6,
+            n_z_stator_yoke = 3,
+            n_z_out_air     = 1,
+            use_symmetry_factor = True,
+            periodic_boundary   = True
+        )
+
+        self.drive_data = SimpleNamespace(
+            i_rms = 5.0,
+            i_rms_draft = 0.0,
+            phase_advanced = 0.0
+        )
+
+        self.maxwell_export_option = SimpleNamespace(
+            ansys_electronic_version = "2025.2",
+            use_default_option = True,
+            custom_option = SimpleNamespace(
+                mesh_setting = SimpleNamespace(
+                    cylindrical_gap_1= SimpleNamespace(
+                        clone_mesh = True,
+                        mapping_angle = -1,
+                        moving_side = 2,
+                        static_side = 2
+                    ),
+
+                    band_mapping_angle = pi / 180,
+                    maximum_element_length = 20 * 1e-3, # unit: m
+                    airgap_element_layer = 6,
+                    moving_side_layers = 2,
+                    static_side_layers = 2,
+                    length_band_element_length = -1,
+                    length_coil_element_length = -1,
+                    length_mag_element_length = -1,
+                    length_main_element_length = -1,
+                    length_region_element_length = -1
+                ),
+                motion_setting = SimpleNamespace(
+                    shaft_speed = 3000
+                ),
+            ),
+            current_function = None,
+            current_function_for_rmxprt_export = None,
+            solver_option = SimpleNamespace(
+                alternetive_first_point = True,
+                solve_immediately = True,
+                solve_only_1_step = False,
+                close_after_completed = True
+            ),
+        )
+
+    def create_material_database(self): 
+        self.material_database = MaterialDataBase(
+            air         = self.material_data.air,
+            magnet_type = self.material_data.magnet_type,
+            iron_type   = self.material_data.iron_type
+        )
+
+    def create_winding(self): 
+        result = generate_motor_winding_analysis(motor=self, debug=False)
+        self.winding_data.mmf_offset = 0.0
+        self.winding_data.winding_matrix = result.tooth_matrix
+        self.winding_data.slot_matrix = result.winding_matrix
+        self.winding_data.fig_layout = result.fig_layout
+        self.winding_data.fig_polar  = result.fig_polar
+        self.winding_data.fig_star   = result.fig_star
+        self.winding_data.fig_mmf    = result.fig_mmf
+        self.winding_data.fig_wf     = result.fig_wf
+
+    def create_mechanical(self):
+        self.mechanical = Mechanical(motor= self)
+    
+    def create_geometry(self, **kwargs): 
+        self.geometry = create_geometry(motor=self, **kwargs)
+
+    def create_calculation_data(self):
+        pass
+
+    def create_adaptive_mesh(self): 
+        self.mesh = create_adaptive_mesh(motor=self)
+
+    def create_reluctance_network(self, callback=None): 
+        self.reluctance_network = ReluctanceNetwork(
+            motor    = self,
+            geometry = self.geometry,
+            mesh     = self.mesh,
+            callback = callback
+        )
+
+    def create_drive(self): 
+        self.drive = Drive(motor=self)
+
+    def rotate_rotor(self, n_step):
+        rotate_rotor(motor=self, n_step=n_step)
+    
+    def update_mesh_by_calculation_data(self):
+        return update_theta_by_point(motor = self)
+
+    def analysis_motor(self,callback = None):
+        return analysis_motor(motor = self, callback = callback)
+
+    def maxwell_stress_tensor(self):
+        return maxwell_stress_tensor(motor = self)
+    
+    def export_airgap_flux_density(self):
+        return airgap_flux_density_export(motor = self)
+
+    def display(self):
+        show_motor(motor=self)
+
+    def export_to_maxwell(self, callback = None):
+        return export_to_maxwell(motor = self, callback = callback)
+    
+    def export_to_rmxprt(self):
+        return export_to_rmxprt(motor = self )
+
+    def sweep_stator_current(self):
+        return sweep_stator_current(motor = self)
+
+    def just_changed(self, component_name):
+        return self.motor_state_manager.just_changed(component_name)
+
+    def require(self, component_name, callback=None):
+        return self.motor_state_manager.require(motor=self, component_name=component_name, callback=callback)
+
+    def reload(self, callback=None, **kwargs):
+        return self.motor_state_manager.reload(motor=self, callback=callback, **kwargs)
+    
+    def update_maxwell_setting(self):
+        update_maxwell_settings(motor=self)
+
+    def prepare_to_save(self):
+        prepare_to_save(motor = self)
+
+        
+
+FILE: src\core\motor_type\models\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\motor_type\models\record.py
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+class Record:
+    def __init__(self, motor):
+        self.mechanical = motor.mechanical
+        self.flux_linkage = None        # numpy phase + 1 hàng
+        self.back_emf = None          # numpy phase + 1 hàng
+        self.mst_data = None        
+        self.cogging_torque  = None # numpy 2 hàng
+        self.torque  = None # numpy 2 hàng
+
+    @property
+    def phase_number(self):
+        if self.flux_linkage is not None:
+            return self.flux_linkage.shape[0] - 1
+        return 0
+    
+    def plot_maxwell_stress_tensor(self, plot=False):
+        if self.mst_data is None:
+            return None
+        
+        fig, axs = plt.subplots(2, 2, figsize=(12, 10))
+        # Hang cuoi cung (index 4) la position
+        pos_deg = self.mst_data[4, :] * (180 / np.pi)
+        
+        # Fx - Index 0
+        axs[0, 0].plot(pos_deg, self.mst_data[0, :], color='b')
+        axs[0, 0].set_title("Force Fx")
+        axs[0, 0].set_ylabel("Force [N]")
+        axs[0, 0].grid(True)
+
+        # Fy - Index 1
+        axs[0, 1].plot(pos_deg, self.mst_data[1, :], color='g')
+        axs[0, 1].set_title("Force Fy")
+        axs[0, 1].set_ylabel("Force [N]")
+        axs[0, 1].grid(True)
+
+        # Fz - Index 2
+        axs[1, 0].plot(pos_deg, self.mst_data[2, :], color='r')
+        axs[1, 0].set_title("Force Fz (Axial Force)")
+        axs[1, 0].set_ylabel("Force [N]")
+        axs[1, 0].grid(True)
+
+        # Tz - Index 3
+        axs[1, 1].plot(pos_deg, self.mst_data[3, :], color='m')
+        axs[1, 1].set_title("Torque Tz")
+        axs[1, 1].set_ylabel("Torque [Nm]")
+        axs[1, 1].grid(True)
+
+        for ax in axs.flat:
+            ax.set_xlabel("Position [deg]")
+
+        fig.tight_layout()
+        
+        if plot:
+            plt.show()
+            
+        return fig
+
+    def plot_back_emf(self, plot=False):
+        if self.back_emf is None:
+            return None
+        
+        fig, ax = plt.subplots()
+        n_phase = self.phase_number
+        # Hang cuoi cung la position
+        pos_deg = self.back_emf[-1, :] * (180 / np.pi)
+        for i in range(n_phase):
+            ax.plot(pos_deg, self.back_emf[i, :], label=f"Phase {i+1}")
+            
+        ax.set_title("Back EMF vs Position")
+        ax.set_xlabel("Position [deg]")
+        ax.set_ylabel("Voltage [V]")
+        ax.grid(True)
+        ax.legend()
+        
+        if plot:
+            plt.show()
+            
+        return fig
+
+    def plot_flux_linkage(self, plot=False):
+        if self.flux_linkage is None:
+            return None
+        
+        fig, ax = plt.subplots()
+        n_phase = self.phase_number
+        # Hang cuoi cung la position
+        pos_deg = self.flux_linkage[-1, :] * (180 / np.pi)
+        for i in range(n_phase):
+            ax.plot(pos_deg, self.flux_linkage[i, :], label=f"Phase {i+1}")
+        
+        ax.set_title("Flux Linkage vs Position")
+        ax.set_xlabel("Position [deg]")
+        ax.set_ylabel("Flux [Wb]")
+        ax.grid(True)
+        ax.legend()
+        
+        if plot:
+            plt.show()
+            
+        return fig
+
+    def plot_cogging_torque(self, plot=False):
+        if self.cogging_torque is None:
+            return None
+        
+        fig, ax = plt.subplots()
+        # Hang 1 (index 1) la position
+        pos_deg = self.cogging_torque[1, :] * (180 / np.pi)
+        # Hang 0 (index 0) la gia tri torque
+        ax.plot(pos_deg, self.cogging_torque[0, :], color='k', linewidth=1.5)
+        
+        ax.set_title("Cogging Torque vs Position")
+        ax.set_xlabel("Position [deg]")
+        ax.set_ylabel("Torque [Nm]")
+        ax.grid(True)
+        
+        fig.tight_layout()
+        if plot:
+            plt.show()
+        return fig
+
+    def get_average_torque(self):
+        if self.mst_data is not None:
+            return np.mean(self.mst_data[3, :])
+        return 0.0
+
+FILE: src\core\motor_type\models\simple_geometry_for_paper.py
+
+import math
+from types import SimpleNamespace
+from src.core.motor_type.models.MotorStateManager import MotorStateManager
+
+# Import các utility thực thi
+from src.core.motor_type.utils.for_winding.generate_motor_winding_analysis import generate_motor_winding_analysis
+from src.core.material.models.MaterialDataBase import MaterialDataBase
+from src.core.motor_type.utils.for_axial_flux_motor_type_1.create_geometry import create_geometry
+from src.core.core_class.models.ReluctanceNetwork import ReluctanceNetwork
+from src.core.motor_type.utils.for_axial_flux_motor_type_1.rotate_rotor import rotate_rotor
+from src.core.motor_type.utils.for_axial_flux_motor_type_1.create_adaptive_mesh import create_adaptive_mesh
+from src.core.motor_type.utils.for_show.show_motor import show_motor
+from src.core.solver.core.analysis_motor import analysis_motor
+from src.core.motor_type.utils.for_axial_flux_motor_type_1.maxwell_stress_tensor import maxwell_stress_tensor
+from src.core.motor_type.utils.for_axial_flux_motor_type_1.export_to_maxwell import export_to_maxwell
+from src.core.core_class.models.Drive import Drive
+from src.core.core_class.models.Mechanical import Mechanical
+from src.core.motor_type.utils.for_export_maxwell.update_maxwell_settings import update_maxwell_settings
+
+pi = math.pi
+
+class SimpleGeometryForPaper:
+    def __init__(self):
+        # property dependence: 
+        # "material_database", "winding_data", "mechanical", "geometry", "calculation_data", "mesh", "reluctance_network", "drive"
+        
+        # State Manager
+        self.motor_state_manager = MotorStateManager()
+
+        # empty property
+        self.material_database = None
+        self.winding_data = None
+        self.mechanical = None
+        self.geometry = None
+        self.calculation_data = None
+        self.mesh = None
+        self.reluctance_network = None
+        self.drive = None
+        self.record = SimpleNamespace()
+    
+        # data
+        self.material_data = SimpleNamespace(
+            air         = "default",
+            magnet_type = "NdFe30",
+            iron_type   = "steel_1008"
+        )
+
+        self.winding_data = SimpleNamespace(
+            phase          = 3,
+            turns          = 15,
+            throw          = 1,
+            parallel_path  = 1,
+            winding_layer  = 2,
+            mmf_offset     = 0.0,
+            winding_matrix = None,
+            slot_winding   = None,
+            fig_layout     = None,
+            fig_polar      = None,
+            fig_star       = None,
+            fig_mmf        = None,
+            fig_wf         = None
+        )
+
+        self.mechanical_data = SimpleNamespace(
+            shaft_speed = 3000
+        )
+
+        self.geometry_data = SimpleNamespace(
+            stator = SimpleNamespace(
+                slot_number          = 15,
+                stator_lam_dia       = 150 * 1e-3,
+                stator_bore_dia      = 50 * 1e-3,
+                slot_opening         = 5 * 1e-3,
+                wdg_extension_inner  = 0,
+                wdg_extension_outer  = 0,
+                slot_width           = 7 * 1e-3,
+                slot_depth           = 15 * 1e-3,
+                slot_corner_radius   = 0,
+                tooth_tip_depth      = 2 * 1e-3,
+                tooth_tip_angle      = 30,
+                stator_length        = 25 * 1e-3
+            ),
+            rotor = SimpleNamespace(
+                pole_number          = 10,
+                rotor_lam_dia        = 150 * 1e-3,
+                magnet_arc           = 140,
+                magnet_embed_depth   = 5 * 1e-3,
+                magnet_depth         = 40 * 1e-3,
+                magnet_segments      = 1,
+                banding_depth        = 0 * 1e-3,
+                shaft_dia            = 0 * 1e-3,
+                shaft_hole_diameter  = 50 * 1e-3,
+                airgap               = 2 * 1e-3,
+                magnet_length        = 4 * 1e-3,
+                rotor_length         = 6 * 1e-3
+            )
+        )
+
+        self.calculation_data = SimpleNamespace(
+            convergence_settings = SimpleNamespace(
+                max_iteration          = 50,
+                max_relative_residual  = 0.5 *1e-2,     # %
+                material_relax         = 0.35
+            ),
+            general_options = SimpleNamespace(
+                n_point                = 21,
+                solve_cogging          = True,
+                solve_only_1_step      = True,
+                vectorized_optimization = True,
+                get_geometric_error    = False,
+                debug                  = True
+            ),  
+            export_inductance_options = SimpleNamespace(
+                export_inductance = False,
+                current_min           = 0.0,
+                current_max           = 20.0,
+                current_resolution    = 10
+            )  
+        )
+
+        self.adaptive_mesh_data = SimpleNamespace(
+            n_r_in          = 1,
+            n_r_1           = 3,
+            n_r_2           = 6,
+            n_r_3           = 3,
+            n_r_out         = 1,
+            n_theta         = 150,
+            n_z_in_air      = 1,
+            n_z_rotor_yoke  = 4,
+            n_z_magnet      = 3,
+            n_z_airgap      = 4,
+            n_z_tooth_tip_1 = 3,
+            n_z_tooth_tip_2 = 5,
+            n_z_tooth_body  = 6,
+            n_z_stator_yoke = 4,
+            n_z_out_air     = 1,
+            use_symmetry_factor = True,
+            periodic_boundary   = True
+        )
+
+        self.drive_data = SimpleNamespace(
+            i_rms = 0.0,
+            phase_advanced = 0.0
+        )
+
+        self.maxwell_export_option = SimpleNamespace(
+            use_default_option = True,
+            custom_option = SimpleNamespace(
+                mesh_setting = SimpleNamespace(
+                    band_mapping_angle = pi / 180 # rad
+                ),
+                motion_setting = SimpleNamespace(
+                    shaft_speed = 3000 # rpm
+                )
+            ),
+            current_function = None,
+            solver_option = SimpleNamespace(
+                solve_immediately = False,
+                solve_only_1_step = False
+            )
+            
+        )
+            
+    # Method
+    def create_material_database(self): 
+        self.material_database = MaterialDataBase(
+            air         = self.material_data.air,
+            magnet_type = self.material_data.magnet_type,
+            iron_type   = self.material_data.iron_type
+        )
+
+    def create_winding(self): 
+        result = generate_motor_winding_analysis(motor=self, debug=False)
+        self.winding_data.mmf_offset = 0.0
+        self.winding_data.winding_matrix = result.tooth_matrix
+        self.winding_data.slot_matrix = result.winding_matrix
+        self.winding_data.fig_layout = result.fig_layout
+        self.winding_data.fig_polar  = result.fig_polar
+        self.winding_data.fig_star   = result.fig_star
+        self.winding_data.fig_mmf    = result.fig_mmf
+        self.winding_data.fig_wf     = result.fig_wf
+
+    def create_mechanical(self):
+        self.mechanical = Mechanical(motor= self)
+    
+    def create_geometry(self, **kwargs): 
+        self.geometry = create_geometry(motor=self, **kwargs)
+
+    def create_calculation_data(self):
+        pass
+
+    def create_adaptive_mesh(self): 
+        self.mesh = create_adaptive_mesh(motor=self)
+
+    def create_reluctance_network(self, callback=None): 
+        self.reluctance_network = ReluctanceNetwork(
+            motor    = self,
+            geometry = self.geometry,
+            mesh     = self.mesh,
+            callback = callback
+        )
+
+    def create_drive(self): 
+        self.drive = Drive(motor=self)
+
+    def rotate_rotor(self, n_step):
+        rotate_rotor(motor=self, n_step=n_step)
+    
+    def analysis_motor(self,callback = None):
+        return analysis_motor(motor = self, callback = callback)
+
+    def maxwell_stress_tensor(self):
+        return maxwell_stress_tensor(motor = self)
+
+    def display(self):
+        show_motor(motor=self)
+
+    def export_to_maxwell(self, callback = None):
+        return export_to_maxwell(motor = self, callback = callback)
+
+    def just_changed(self, component_name):
+        return self.motor_state_manager.just_changed(component_name)
+
+    def require(self, component_name, callback=None):
+        return self.motor_state_manager.require(motor=self, component_name=component_name, callback=callback)
+
+    def reload(self, callback=None, **kwargs):
+        return self.motor_state_manager.reload(motor=self, callback=callback, **kwargs)
+    
+    def update_maxwell_setting(self):
+        update_maxwell_settings(motor=self)
+
+FILE: src\core\solver\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\solver\core\analysis_motor - Copy.py
+
+import paths
+import numpy as np
+import math 
+from tqdm import tqdm
+import time
+from src.core.storage.utils.for_measure.get_python_process_memory import get_python_process_memory
+
+pi = math.pi
+from src.core.solver.utils.periodic_derivative import periodic_derivative
+from src.core.solver.utils.duplicate_data import duplicate_data
+from src.core.solver.utils.calculate_line_to_line_back_emf import calculate_line_to_line_back_emf
+
+
+def analysis_motor(motor, callback = None):
+
+    begin_time = time.perf_counter()
+
+    # require calculation data
+    motor.require("calculation_data")
+    calculation_data             = motor.calculation_data
+    gen                          = calculation_data.general_options
+    solve_cogging                = gen.solve_cogging
+    solve_under_no_load          = gen.solve_under_no_load
+    solve_on_load                = gen.solve_on_load
+    solve_standard               = gen.solve_standard
+    n_point                      = gen.n_point
+    debug                        = gen.debug
+    solve_only_1_step            = gen.solve_only_1_step
+
+    phases = motor.winding_data.phase 
+    epsilon = 1e-12
+    symmetry_factor = motor.mechanical.symmetry_factor
+    symmetry_angle = 2*pi / symmetry_factor
+    cogging_angle = motor.mechanical.cogging_period_mech
+    angle_factor = int(symmetry_angle // cogging_angle) 
+    delta_theta  = cogging_angle / (n_point)
+    minimum_theta_cell = int(math.ceil((symmetry_angle / delta_theta) - epsilon))
+
+    if (motor.adaptive_mesh_data.n_theta != minimum_theta_cell):
+        print("\033[94mIn function analysis_motor: \033[0m")
+        print("\033[94m{\033[0m")
+
+        motor.adaptive_mesh_data.n_theta = minimum_theta_cell 
+        motor.just_changed("mesh")
+        print(f"\033[94mn theta cell has been updated to [{minimum_theta_cell}]\033[0m")
+        print("\033[94m}\033[0m")
+        print("\033[94m\033[0m")
+
+    motor.require("drive")
+
+    periodic_factor = 1 
+    if motor.mesh.periodic_boundary is True:
+        periodic_factor = symmetry_factor
+
+    phase_number = motor.winding_data.phase
+
+    # initial output variable
+    # load_condition
+    airgap_flux_density = None
+    flux_linkage = np.zeros((phase_number + 3, n_point))
+    current = np.zeros((3 + phases, n_point))
+    mechanical_power = np.zeros((2,n_point))
+    mst_data = np.zeros((5, n_point))
+
+    
+    # no_load condition
+    airgap_flux_density_no_load = None
+    flux_linkage_no_load = np.zeros((phase_number + 3, n_point))
+    mst_data_no_load = np.zeros((5, n_point))
+
+    cogging = np.zeros((2, n_point))
+    
+    
+    if solve_only_1_step is True:
+        n_point = 1
+        print("\033[93mNotice: Solve only first step\033[0m")
+
+    if solve_cogging:
+        print("Analysis cogging torque")
+        motor.mechanical.reset_motor_position()
+        for i in tqdm(range(n_point), desc="Solving Cogging", disable=not debug):
+            motor.drive.apply_winding_excitation(excitation = False)
+            motor.reluctance_network.solver.solve()
+            cogging[:, i] = motor.maxwell_stress_tensor().mst_result[3:5]
+
+            if i == 0: 
+                airgap_flux_density_no_load = motor.export_airgap_flux_density()
+
+            motor.rotate_rotor(n_step = 1)
+        motor.mechanical.reset_motor_position()
+
+    if solve_standard:
+        if solve_on_load:
+            print("Analysis standard step on load")
+            for i in tqdm(range(n_point), desc="Solving Standard", disable=not debug):
+                
+                motor.drive.apply_winding_excitation(excitation = True)
+                motor.reluctance_network.solver.solve()
+                motor.reluctance_network.add_elements_lite()
+                flux_linkage[:, i] = motor.reluctance_network.get_flux_linkage().flux_linkage[:, 0]
+                mst_data[:, i] = motor.maxwell_stress_tensor().mst_result[:]
+                current[:, i] = motor.drive.debug_current()[:]
+                motor.rotate_rotor(n_step = angle_factor)   
+                print("\033[94mIn function analysis_motor:\033[0m")
+                print("\033[94m{\033[0m")
+
+                print("\033[94m}\033[0m")
+                print("\033[94m\033[0m")
+
+            motor.mechanical.reset_motor_position()
+
+        if solve_under_no_load:
+            print("Analysis standard step under no load")
+            for i in tqdm(range(n_point), desc="Solving Standard", disable=not debug):
+                motor.drive.apply_winding_excitation(excitation = False)
+                motor.reluctance_network.solver.solve()
+                flux_linkage_no_load[:, i] = motor.reluctance_network.get_flux_linkage().flux_linkage[:, 0]
+                mst_data_no_load[:, i] = motor.maxwell_stress_tensor().mst_result[:]
+                  
+                if i == 0 and not solve_cogging: 
+                    airgap_flux_density_no_load = motor.export_airgap_flux_density()
+
+                motor.rotate_rotor(n_step = angle_factor)
+            motor.mechanical.reset_motor_position()
+
+    total_time = time.perf_counter() - begin_time
+
+    # Export inductance map:
+    motor.mechanical.reset_motor_position()
+    export_inductance_options = motor.calculation_data.export_inductance_options
+    export_inductance = export_inductance_options.export_inductance
+
+    if export_inductance is True:
+        current_min = export_inductance_options.current_min
+        current_max = export_inductance_options.current_max
+        current_resolution = export_inductance_options.current_resolution
+
+        id_vector = np.linspace(-current_max, -current_min if current_min != 0 else 0, current_resolution)
+        iq_vector = np.linspace(current_min, current_max, current_resolution)
+
+        ld_map = np.zeros((current_resolution, current_resolution))
+        lq_map = np.zeros((current_resolution, current_resolution))
+
+        # 1. Giai diem khong tai (id=0, iq=0) de lay Psi_pm
+        motor.drive.apply_manual_winding_excitation(id=0.0, iq=0.0)
+        motor.reluctance_network.solver.solve()
+            
+        psi_pm = motor.reluctance_network.get_flux_linkage().flux_linkage[0, 0] * periodic_factor
+        
+        for i, id_val in enumerate(tqdm(id_vector, desc="Exporting Ld Map", disable=not debug)):
+            for j, iq_val in enumerate(iq_vector):
+                motor.drive.apply_manual_winding_excitation(id=id_val, iq=iq_val)
+                
+                motor.reluctance_network.solver.solve()
+                
+                flux_dq = motor.reluctance_network.get_flux_linkage().flux_linkage[:2, 0] * periodic_factor
+                
+                ld_map[i, j] = (flux_dq[0] - psi_pm) / id_val if abs(id_val) > 1e-6 else 0
+                lq_map[i, j] = flux_dq[1] / iq_val if abs(iq_val) > 1e-6 else 0
+
+        motor.record.id_grid = id_vector
+        motor.record.iq_grid = iq_vector
+        motor.record.ld_map = ld_map
+        motor.record.lq_map = lq_map
+
+    
+    end_time = time.perf_counter()
+    memory_used =   get_python_process_memory()
+
+    if airgap_flux_density is not None:
+        motor.record.airgap_flux_density = airgap_flux_density.copy()
+    if airgap_flux_density_no_load is not None:
+        motor.record.airgap_flux_density_no_load = airgap_flux_density_no_load.copy()
+
+    if not solve_only_1_step:
+        shaft_speed = motor.mechanical.shaft_speed * (pi/30)
+
+        cogging[:-1] *= periodic_factor
+        motor.record.cogging = cogging.copy()
+
+        if solve_on_load:
+            flux_linkage[:-1] *= periodic_factor
+            mst_data[:-1] *= periodic_factor
+            mechanical_power = mst_data[[3,-1],:]
+            mechanical_power[0,:] *= shaft_speed
+            
+            back_emf = periodic_derivative(data=flux_linkage[2:], half_open_interval=True).derivative * shaft_speed 
+            
+            motor.record.flux_linkage = flux_linkage.copy()
+            motor.record.back_emf = back_emf.copy()
+            motor.record.mechanical_power = mechanical_power.copy()
+            motor.record.torque = mst_data[[3,4],:].copy()
+            motor.record.axial_force = mst_data[[2,4],:].copy()
+            motor.record.currents = current.copy()
+            motor.record.average_mechanical_power =   mechanical_power[0,:].mean()
+
+        if solve_under_no_load:
+            flux_linkage_no_load[:-1] *= periodic_factor
+            mst_data_no_load[:-1] *= periodic_factor
+            
+            back_emf_no_load = periodic_derivative(data=flux_linkage_no_load[2:], half_open_interval=True).derivative * shaft_speed 
+            
+            motor.record.flux_linkage_no_load = flux_linkage_no_load.copy()
+            motor.record.back_emf_no_load = back_emf_no_load.copy()
+            motor.record.axial_force_no_load = mst_data_no_load[[2,4],:].copy()
+
+    motor.record.time_solved = total_time
+    motor.record.memory_used = memory_used
+    motor.record.elements = motor.mesh.total_cells
+    motor.record.matrix_size = motor.mesh.total_cells - 1 
+
+    print(f"\033[92mSimulation Summary - Time: {motor.record.time_solved}s | "
+          f"Memory: {motor.record.memory_used:.2f} MB | "
+          f"Elements: {motor.record.elements} | "
+          f"Matrix Size: {motor.record.matrix_size}\033[0m")
+        
+    return None
+
+FILE: src\core\solver\core\analysis_motor.py
+
+import paths
+import numpy as np
+import math 
+from tqdm import tqdm
+import time
+from src.core.storage.utils.for_measure.get_python_process_memory import get_python_process_memory
+
+pi = math.pi
+from src.core.solver.utils.periodic_derivative import periodic_derivative
+from src.core.solver.utils.duplicate_data import duplicate_data
+from src.core.solver.utils.calculate_line_to_line_back_emf import calculate_line_to_line_back_emf
+
+
+def analysis_motor(motor, callback = None):
+
+    begin_time = time.perf_counter()
+
+    motor.require("calculation_data")
+    calculation_data             = motor.calculation_data
+    gen                          = calculation_data.general_options
+    solve_cogging                = gen.solve_cogging
+    solve_under_no_load          = gen.solve_under_no_load
+    solve_on_load                = gen.solve_on_load
+    solve_standard               = gen.solve_standard
+    n_point                      = gen.n_point
+    debug                        = gen.debug
+    solve_only_1_step            = gen.solve_only_1_step
+
+    phases = motor.winding_data.phase 
+    symmetry_factor = motor.mechanical.symmetry_factor
+
+    motor.update_mesh_by_calculation_data()
+
+    motor.require("drive")
+
+    periodic_factor = 1 
+    if motor.mesh.periodic_boundary is True:
+        periodic_factor = symmetry_factor
+
+    phase_number = motor.winding_data.phase
+
+    airgap_flux_density = None
+    flux_linkage = np.zeros((phase_number + 3, n_point))
+    current = np.zeros((3 + phases, n_point))
+    mechanical_power = np.zeros((2,n_point))
+    mst_data = np.zeros((5, n_point))
+
+    airgap_flux_density_no_load = None
+    flux_linkage_no_load = np.zeros((phase_number + 3, n_point))
+    mst_data_no_load = np.zeros((5, n_point))
+
+    cogging = np.zeros((2, n_point))
+    
+    if solve_only_1_step is True:
+        n_point = 1
+        print("\033[93mNotice: Solve only first step\033[0m")
+
+    if solve_cogging:
+        print("Analysis cogging torque")
+        motor.mechanical.reset_motor_position()
+        for i in tqdm(range(n_point), desc="Solving Cogging", disable=not debug):
+            motor.drive.apply_winding_excitation(excitation = False)
+            motor.reluctance_network.solver.solve()
+            cogging[:, i] = motor.maxwell_stress_tensor().mst_result[3:5]
+
+            if i == 0: 
+                airgap_flux_density_no_load = motor.export_airgap_flux_density()
+
+            motor.rotate_rotor(n_step = 1)
+        motor.mechanical.reset_motor_position()
+
+    if solve_standard:
+        p = motor.geometry_data.rotor.pole_number // 2
+        Q = motor.geometry_data.stator.slot_number
+        cogging_angle = motor.mechanical.cogging_period_mech
+        symmetry_angle = 2*pi / symmetry_factor
+        angle_factor = int(symmetry_angle // cogging_angle) 
+
+        if solve_on_load:
+            print("Analysis standard step on load")
+            for i in tqdm(range(n_point), desc="Solving Standard", disable=not debug):
+                
+                motor.drive.apply_winding_excitation(excitation = True)
+                motor.reluctance_network.solver.solve()
+                motor.reluctance_network.add_elements_lite()
+                flux_linkage[:, i] = motor.reluctance_network.get_flux_linkage().flux_linkage[:, 0]
+                mst_data[:, i] = motor.maxwell_stress_tensor().mst_result[:]
+                current[:, i] = motor.drive.debug_current()[:]
+                motor.rotate_rotor(n_step = angle_factor)   
+                print("\033[94mIn function analysis_motor:\033[0m")
+                print("\033[94m{\033[0m")
+
+                print("\033[94m}\033[0m")
+                print("\033[94m\033[0m")
+
+            motor.mechanical.reset_motor_position()
+
+        if solve_under_no_load:
+            print("Analysis standard step under no load")
+            for i in tqdm(range(n_point), desc="Solving Standard", disable=not debug):
+                motor.drive.apply_winding_excitation(excitation = False)
+                motor.reluctance_network.solver.solve()
+                flux_linkage_no_load[:, i] = motor.reluctance_network.get_flux_linkage().flux_linkage[:, 0]
+                mst_data_no_load[:, i] = motor.maxwell_stress_tensor().mst_result[:]
+                  
+                if i == 0 and not solve_cogging: 
+                    airgap_flux_density_no_load = motor.export_airgap_flux_density()
+
+                motor.rotate_rotor(n_step = angle_factor)
+            motor.mechanical.reset_motor_position()
+
+    total_time = time.perf_counter() - begin_time
+
+    motor.mechanical.reset_motor_position()
+    export_inductance_options = motor.calculation_data.export_inductance_options
+    export_inductance = export_inductance_options.export_inductance
+
+    if export_inductance is True:
+        current_min = export_inductance_options.current_min
+        current_max = export_inductance_options.current_max
+        current_resolution = export_inductance_options.current_resolution
+
+        id_vector = np.linspace(-current_max, -current_min if current_min != 0 else 0, current_resolution)
+        iq_vector = np.linspace(current_min, current_max, current_resolution)
+
+        ld_map = np.zeros((current_resolution, current_resolution))
+        lq_map = np.zeros((current_resolution, current_resolution))
+
+        motor.drive.apply_manual_winding_excitation(id=0.0, iq=0.0)
+        motor.reluctance_network.solver.solve()
+            
+        psi_pm = motor.reluctance_network.get_flux_linkage().flux_linkage[0, 0] * periodic_factor
+        
+        for i, id_val in enumerate(tqdm(id_vector, desc="Exporting Ld Map", disable=not debug)):
+            for j, iq_val in enumerate(iq_vector):
+                motor.drive.apply_manual_winding_excitation(id=id_val, iq=iq_val)
+                
+                motor.reluctance_network.solver.solve()
+                
+                flux_dq = motor.reluctance_network.get_flux_linkage().flux_linkage[:2, 0] * periodic_factor
+                
+                ld_map[i, j] = (flux_dq[0] - psi_pm) / id_val if abs(id_val) > 1e-6 else 0
+                lq_map[i, j] = flux_dq[1] / iq_val if abs(iq_val) > 1e-6 else 0
+
+        motor.record.id_grid = id_vector
+        motor.record.iq_grid = iq_vector
+        motor.record.ld_map = ld_map
+        motor.record.lq_map = lq_map
+
+    
+    end_time = time.perf_counter()
+    memory_used =   get_python_process_memory()
+
+    if airgap_flux_density is not None:
+        motor.record.airgap_flux_density = airgap_flux_density.copy()
+    if airgap_flux_density_no_load is not None:
+        motor.record.airgap_flux_density_no_load = airgap_flux_density_no_load.copy()
+
+    if not solve_only_1_step:
+        shaft_speed = motor.mechanical.shaft_speed * (pi/30)
+
+        cogging[:-1] *= periodic_factor
+        motor.record.cogging = cogging.copy()
+
+        if solve_on_load:
+            flux_linkage[:-1] *= periodic_factor
+            mst_data[:-1] *= periodic_factor
+            mechanical_power = mst_data[[3,-1],:]
+            mechanical_power[0,:] *= shaft_speed
+            
+            back_emf = periodic_derivative(data=flux_linkage[2:], half_open_interval=True).derivative * shaft_speed 
+            
+            motor.record.flux_linkage = flux_linkage.copy()
+            motor.record.back_emf = back_emf.copy()
+            motor.record.mechanical_power = mechanical_power.copy()
+            motor.record.torque = mst_data[[3,4],:].copy()
+            motor.record.axial_force = mst_data[[2,4],:].copy()
+            motor.record.currents = current.copy()
+            motor.record.average_mechanical_power =   mechanical_power[0,:].mean()
+
+        if solve_under_no_load:
+            flux_linkage_no_load[:-1] *= periodic_factor
+            mst_data_no_load[:-1] *= periodic_factor
+            
+            back_emf_no_load = periodic_derivative(data=flux_linkage_no_load[2:], half_open_interval=True).derivative * shaft_speed 
+            
+            motor.record.flux_linkage_no_load = flux_linkage_no_load.copy()
+            motor.record.back_emf_no_load = back_emf_no_load.copy()
+            motor.record.axial_force_no_load = mst_data_no_load[[2,4],:].copy()
+
+    motor.record.time_solved = total_time
+    motor.record.memory_used = memory_used
+    motor.record.elements = motor.mesh.total_cells
+    motor.record.matrix_size = motor.mesh.total_cells - 1 
+
+    print(f"\033[92mSimulation Summary - Time: {motor.record.time_solved}s | "
+          f"Memory: {motor.record.memory_used:.2f} MB | "
+          f"Elements: {motor.record.elements} | "
+          f"Matrix Size: {motor.record.matrix_size}\033[0m")
+        
+    return None
+
+FILE: src\core\solver\core\create_loop_flux_equation.py
+
+from dataclasses import dataclass
+from typing import Any
+import numpy as np
+import scipy.sparse as sp
+from tqdm import tqdm
+
+@dataclass
+class Output:
+    R: Any # Ma trận từ dẫn
+    F: Any # Ma trận nguồn sức từ động 
+    Ja: Any # Ma trận Jacobian 
+
+def create_loop_flux_equation(reluctance_network,
+                              load_factor = 1.0,
+                              create_jacobian = False,
+                              debug = True):
+    
+    # Tiền khai báo
+    elements = reluctance_network.elements
+    
+    loop_flux = reluctance_network.loop_flux
+    matrix_size = loop_flux.total_size
+    R = [[],[],[]] # row, column, value
+    F = np.zeros(matrix_size)
+
+    # Viết các vòng mặt Ort===============================
+    # Xác định số lớp r, theta, z
+    n_r_layer, n_t_layer, n_z_layer = loop_flux.Ort_size[0], loop_flux.Ort_size[1], loop_flux.Ort_size[2]
+    # r tăng nhanh nhất, sau đó đến t, sau đó đến z
+    
+    for k in range(n_z_layer):
+        for j in range(n_t_layer):
+            for i in range(n_r_layer):
+                # truy cập các phần tử lân cận
+                Ea = reluctance_network.access_elements(position = (i+1,j,k)).value
+                Eb = reluctance_network.access_elements(position = (i+1,j+1,k)).value
+                Ec = reluctance_network.access_elements(position = (i,j+1,k)).value
+                Ed = reluctance_network.access_elements(position = (i,j,k)).value
+                
+                # Truy cập các vòng
+                center = loop_flux.access_Ort_plane(z_layer = k,
+                                                          position = (i,j))
+                
+                right = loop_flux.access_Ort_plane(z_layer = k,
+                                                          position = (i,j+1))
+                
+                left = loop_flux.access_Ort_plane(z_layer = k,
+                                                          position = (i,j-1))
+                
+                top = loop_flux.access_Ort_plane(z_layer = k,
+                                                          position = (i+1,j))
+                
+                bottom = loop_flux.access_Ort_plane(z_layer = k,
+                                                          position = (i-1,j))
+                
+                # Gán vòng trung tâm:
+                R[0].append(center.flat_index)
+                R[1].append(center.flat_index)
+                R[2].append(+ Ea.reluctance[0,0] + Ea.reluctance[1,1]
+                            + Eb.reluctance[0,1] - Eb.reluctance[0,0]
+                            - Ec.reluctance[1,0] - Ec.reluctance[0,1]
+                            - Ed.reluctance[1,1] + Ed.reluctance[1,0])
+                
+                # gán các vòng lân cận:
+                if top.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(top.flat_index)
+                    R[2].append(- Ea.reluctance[1,1] + Eb.reluctance[0,1])
+
+                if right.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(right.flat_index)
+                    R[2].append(+ Eb.reluctance[0,0] + Ec.reluctance[1,0])
+                
+                if bottom.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(bottom.flat_index)
+                    R[2].append(+ Ec.reluctance[0,1] + Ed.reluctance[1,1])
+
+                if left.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(left.flat_index)
+                    R[2].append(- Ed.reluctance[1,0] - Ea.reluctance[0,0])
+
+                # gán F: 
+                F[center.flat_index] = (+ Ea.magnetic_source[0,0] + Ea.magnetic_source[1,1]
+                                        + Eb.magnetic_source[0,1] - Eb.magnetic_source[0,0]
+                                        - Ec.magnetic_source[1,0] - Ec.magnetic_source[0,1]
+                                        - Ed.magnetic_source[1,1] + Ed.magnetic_source[1,0])
+                
+
+
+    # Viết các vòng mặt Orz===============================
+    # Xác định số lớp:
+    n_r_layer, n_t_layer, n_z_layer = loop_flux.Orz_size[0], loop_flux.Orz_size[2], loop_flux.Orz_size[1]
+    # Thứ tự tăng trong mảng: r>z>t
+    
+    for j in range(n_t_layer):
+        for k in range(n_z_layer):
+            for i in range(n_r_layer):
+                # Truy cập phần tử lân cận 
+                Ea = reluctance_network.access_elements(position = (i,j,k+1)).value
+                Eb = reluctance_network.access_elements(position = (i+1,j,k+1)).value
+                Ec = reluctance_network.access_elements(position = (i+1,j,k)).value
+                Ed = reluctance_network.access_elements(position = (i,j,k)).value
+
+                # Truy cập các vòng 
+                center = loop_flux.access_Orz_plane(t_layer = j,
+                                                    position = (i,k))
+                
+                top = loop_flux.access_Orz_plane(t_layer = j,
+                                                    position = (i,k+1))
+                
+                right = loop_flux.access_Orz_plane(t_layer = j,
+                                                    position = (i+1,k))
+
+                bottom = loop_flux.access_Orz_plane(t_layer = j,
+                                                    position = (i,k-1))
+                
+                left = loop_flux.access_Orz_plane(t_layer = j,
+                                                    position = (i-1,k))
+                
+                # Gán vòng trung tâm 
+                R[0].append(center.flat_index)
+                R[1].append(center.flat_index)
+                R[2].append(+ Ea.reluctance[0,2] + Ea.reluctance[1,0]
+                            + Eb.reluctance[0,0] - Eb.reluctance[0,2]
+                            - Ec.reluctance[1,2] - Ec.reluctance[0,0]
+                            - Ed.reluctance[1,0] + Ed.reluctance[1,2])
+                
+                # Gán các vòng lân cận
+                # gán các vòng lân cận:
+                if top.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(top.flat_index)
+                    R[2].append(- Ea.reluctance[1,0] + Eb.reluctance[0,0])
+
+                if right.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(right.flat_index)
+                    R[2].append(+ Eb.reluctance[0,2] + Ec.reluctance[1,2])
+                
+                if bottom.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(bottom.flat_index)
+                    R[2].append(+ Ec.reluctance[0,0] + Ed.reluctance[1,0])
+
+                if left.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(left.flat_index)
+                    R[2].append(- Ed.reluctance[1,2] - Ea.reluctance[0,2])
+
+                # gán F: 
+                F[center.flat_index] = (+ Ea.magnetic_source[0,2] + Ea.magnetic_source[1,0]
+                                        + Eb.magnetic_source[0,0] - Eb.magnetic_source[0,2]
+                                        - Ec.magnetic_source[1,2] - Ec.magnetic_source[0,0]
+                                        - Ed.magnetic_source[1,0] + Ed.magnetic_source[1,2])
+                
+
+    # Viết các vòng mặt Otz (chỉ 1 lớp r)
+    # Xác định số lớp: 
+    n_r_layer, n_t_layer, n_z_layer = loop_flux.Otz_size[2], loop_flux.Otz_size[0], loop_flux.Otz_size[1]
+    # Thứ tự tăng trong mảng: t>z>r
+    for i in range(n_r_layer):
+        for k in range(n_z_layer):
+            for j in range(n_t_layer):
+                
+                # Xác định các phần tử lân cận
+                Ea = reluctance_network.access_elements(position = (i,j,k+1)).value
+                Eb = reluctance_network.access_elements(position = (i,j+1,k+1)).value
+                Ec = reluctance_network.access_elements(position = (i,j+1,k)).value
+                Ed = reluctance_network.access_elements(position = (i,j,k)).value
+
+                # Xác định các vòng 
+                center = loop_flux.access_Otz_plane(r_layer = i,
+                                                    position = (j,k))
+                
+                top = loop_flux.access_Otz_plane(r_layer = i,
+                                                    position = (j,k+1))
+                
+                right = loop_flux.access_Otz_plane(r_layer = i,
+                                                    position = (j+1,k))
+                
+                bottom = loop_flux.access_Otz_plane(r_layer = i,
+                                                    position = (j,k-1))
+                
+                left = loop_flux.access_Otz_plane(r_layer = i,
+                                                    position = (j-1,k))
+                
+                # Gán vòng trung tâm 
+                R[0].append(center.flat_index)
+                R[1].append(center.flat_index)
+                R[2].append(+ Ea.reluctance[0,2] + Ea.reluctance[1,1]
+                            + Eb.reluctance[0,1] - Eb.reluctance[0,2]
+                            - Ec.reluctance[1,2] - Ec.reluctance[0,1]
+                            - Ed.reluctance[1,1] + Ed.reluctance[1,2])
+                
+                # gán các vòng lân cận:
+                if top.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(top.flat_index)
+                    R[2].append(- Ea.reluctance[1,1] + Eb.reluctance[0,1])
+
+                if right.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(right.flat_index)
+                    R[2].append(+ Eb.reluctance[0,2] + Ec.reluctance[1,2])
+                
+                if bottom.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(bottom.flat_index)
+                    R[2].append(+ Ec.reluctance[0,1] + Ed.reluctance[1,1])
+
+                if left.valid is True:
+                    R[0].append(center.flat_index)
+                    R[1].append(left.flat_index)
+                    R[2].append(- Ed.reluctance[1,2] - Ea.reluctance[0,2])
+
+                # gán F: 
+                F[center.flat_index] = (+ Ea.magnetic_source[0,2] + Ea.magnetic_source[1,1]
+                                        + Eb.magnetic_source[0,1] - Eb.magnetic_source[0,2]
+                                        - Ec.magnetic_source[1,2] - Ec.magnetic_source[0,1]
+                                        - Ed.magnetic_source[1,1] + Ed.magnetic_source[1,2])
+    
+    
+    # Viết 1 vòng global duy nhất tại lớp r = 0, z = 0
+    n_t = elements.shape[1]
+    global_index = loop_flux.access_global(position = (0,0)).flat_index
+
+    global_value = 0.0
+    f_value = 0.0
+    
+    for j in range (n_t):
+        global_value += elements[0,j,0].reluctance[0,1] + elements[0,j,0].reluctance[1,1]
+        f_value += elements[0,j,0].magnetic_source[0,1] + elements[0,j,0].magnetic_source[1,1]
+
+        # Xác định đóng góp của 4 vòng nhỏ   
+        # 2 vòng ở mặt Ort
+        #(1)
+        R[0].append(global_index)
+        R[1].append(loop_flux.access_Ort_plane(z_layer = 0,
+                                               position = (0,j-1)).flat_index)
+        R[2].append(-elements[0,j,0].reluctance[0,1])
+        #(2)
+        R[0].append(global_index)
+        R[1].append(loop_flux.access_Ort_plane(z_layer = 0,
+                                               position = (0,j)).flat_index)
+        R[2].append(-elements[0,j,0].reluctance[1,1])
+
+        # 2 vòng mặt Otz
+        #(1)
+        R[0].append(global_index)
+        R[1].append(loop_flux.access_Otz_plane(r_layer = 0,
+                                               position = (j-1,0)).flat_index)
+        R[2].append(-elements[0,j,0].reluctance[0,1])      
+
+        #(2)
+        R[0].append(global_index)
+        R[1].append(loop_flux.access_Otz_plane(r_layer = 0,
+                                               position = (j,0)).flat_index)
+        R[2].append(-elements[0,j,0].reluctance[1,1])  
+
+    R[0].append(global_index)
+    R[1].append(global_index)
+    R[2].append(global_value)
+    F[global_index] = f_value
+    
+    R_sparse = sp.csr_matrix((R[2], (R[0], R[1])), shape=(matrix_size, matrix_size))
+
+    return Output(R = R_sparse,
+                  F=F,
+                  Ja = None)
+
+FILE: src\core\solver\core\create_magnetic_potential_equation.py
+
+from dataclasses import dataclass
+from typing import Any
+import numpy as np
+import scipy.sparse as sp
+from tqdm import tqdm
+
+@dataclass
+class Output:
+    G: Any # Ma trận từ thế
+    J: Any # Ma trận nguồn từ thông 
+
+def create_magnetic_potential_equation(reluctance_network,
+                                       load_factor=1.0,
+                                       debug=True):
+    
+    mesh = reluctance_network.mesh
+    n_elements = mesh.total_cells
+    matrix_size = n_elements - 1
+    
+    # =========================================================================
+    # LUỒNG 1: OOP (Dành cho Debug hoặc Lưới nhỏ)
+    # =========================================================================
+    if reluctance_network.vectorized_optimization is False:
+        elements = reluctance_network.elements
+        ref_position = elements[-1, -1, -1].position
+        
+        G_list = [[], [], []]
+        J = np.zeros(matrix_size)
+
+        iterator = range(matrix_size)
+        if debug:
+            iterator = tqdm(iterator, desc="Creating Matrix Equation (OOP)")
+
+        for i_th in iterator:
+            idx_3d = reluctance_network.magnetic_potential.get_3D_index(position=i_th).three_dimension_index
+            element_center = elements[idx_3d[0], idx_3d[1], idx_3d[2]]
+            neighbor_elements = element_center.neighbor_elements()
+
+            diag_val = 0.0
+            j_val = 0.0
+
+            for m in [0, 1]:
+                if m == 0:
+                    nei_idx, my_face, nei_face, direction = 0, 0, 1, 1.0 
+                else:
+                    nei_idx, my_face, nei_face, direction = 1, 1, 0, -1.0
+
+                for n in [0, 1, 2]:
+                    element_nei = neighbor_elements[nei_idx, n]
+                    
+                    if element_nei is not None:
+                        f = (element_center.magnetic_source[my_face, n] + element_nei.magnetic_source[nei_face, n]) * load_factor
+                        r = element_center.reluctance[my_face, n] + element_nei.reluctance[nei_face, n]
+                        conductance = 1.0 / r
+
+                        diag_val += conductance
+                        j_val += (f / r) * direction
+
+                        if element_nei.position != ref_position:
+                            G_list[0].append(i_th)
+                            G_list[1].append(element_nei.flat_position)
+                            G_list[2].append(-conductance)
+
+            G_list[0].append(i_th)
+            G_list[1].append(i_th)
+            G_list[2].append(diag_val)
+            J[i_th] = j_val
+
+        G_sparse = sp.csr_matrix((G_list[2], (G_list[0], G_list[1])), shape=(matrix_size, matrix_size))
+        return Output(G=G_sparse, J=J)
+
+    # =========================================================================
+    # LUỒNG 2: VECTORIZED (Dành cho hiệu năng cao)
+    # =========================================================================
+    else:
+        ve = reluctance_network.vectorized_elements
+        
+        opp_face = np.array([3, 4, 5, 0, 1, 2])
+        directions = np.array([1.0, 1.0, 1.0, -1.0, -1.0, -1.0])
+        
+        r_neighbor = ve.reluctance[opp_face[:, None], ve.neighbor_indices]
+        f_neighbor = ve.magnetic_source[opp_face[:, None], ve.neighbor_indices]
+        
+        r_total = ve.reluctance + r_neighbor
+        f_total = (ve.magnetic_source + f_neighbor) * load_factor
+        conductance = 1.0 / r_total
+        
+        j_all = np.sum((f_total / r_total) * directions[:, None] * ve.neighbor_valid, axis=0)
+        J_vec = j_all[:matrix_size]
+        
+        diag_values = np.sum(conductance * ve.neighbor_valid, axis=0)[:matrix_size]
+        
+        rows, cols, data = [], [], []
+        
+        rows.append(np.arange(matrix_size))
+        cols.append(np.arange(matrix_size))
+        data.append(diag_values)
+        
+        for k in range(6):
+            i_idx = np.arange(matrix_size)
+            j_idx = ve.neighbor_indices[k, :matrix_size]
+            
+            # Cap nhat mask: Loai bo chi so am (-1) tai bien
+            mask = (ve.neighbor_valid[k, :matrix_size] == 1) & (j_idx >= 0) & (j_idx < matrix_size)
+            
+            rows.append(i_idx[mask])
+            cols.append(j_idx[mask])
+            data.append(-conductance[k, :matrix_size][mask])
+            
+        G_sparse = sp.csr_matrix((np.concatenate(data), 
+                                 (np.concatenate(rows), np.concatenate(cols))), 
+                                 shape=(matrix_size, matrix_size))
+        
+        return Output(G=G_sparse, J=J_vec)
+
+FILE: src\core\solver\core\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\solver\core\solve.py
+
+import numpy as np
+from pypardiso import spsolve as pardiso_solve
+from scipy.sparse.linalg import norm
+
+def _compute_system(reluctance_network, magnetic_potential, relaxation_factor, magnetic_potential_shape):
+    reluctance_network.magnetic_potential.data = np.append(magnetic_potential, 0.0).reshape(magnetic_potential_shape, order='F')
+    reluctance_network.update_reluctance_network(
+        magnetic_potential=reluctance_network.magnetic_potential,
+        update_for_magnetic_potential=True,
+        material_relaxation_factor=relaxation_factor, 
+        delta_mu_max=-1 
+    )
+
+    equation_components = reluctance_network.create_magnetic_potential_equation(load_factor=1.0)
+
+    residual_vector = equation_components.G.dot(magnetic_potential) - equation_components.J
+    return residual_vector, equation_components.G, equation_components.J
+
+def _calculate_relative_residual(residual_vector, current_source_vector):
+    return np.linalg.norm(residual_vector) / (np.linalg.norm(current_source_vector) + 1e-12)
+
+def _evaluate_convergence(true_residual, last_iteration_residual, best_residual, max_relative_residual):
+    if true_residual <= max_relative_residual:
+        return True, True
+    if true_residual < last_iteration_residual * 0.90:
+        return False, True
+    if true_residual > best_residual * 2.0:
+        return True, False
+    return False, False
+
+def _update_history_settings(convergence_settings, relaxation_decay, total_iteration, best_residual_history):
+    decay_values = convergence_settings.relaxation_history[0, :]
+    idx = np.argmin(np.abs(decay_values - relaxation_decay))
+    convergence_settings.relaxation_history[1, idx] = total_iteration
+
+    convergence_settings.relaxation_history_current = best_residual_history
+
+def solve(solver):
+    reluctance_network = solver.reluctance_network
+    record = reluctance_network.motor.record
+    convergence_settings = solver.convergence_settings
+
+    enable_potential_tracking = convergence_settings.enable_potential_tracking
+    initial_material_relax = convergence_settings.material_relax
+    exact_residual_error = convergence_settings.exact_residual_error
+    max_iteration = convergence_settings.max_iteration
+    max_relative_residual = convergence_settings.max_relative_residual
+    damping_factor = convergence_settings.damping_factor
+    relaxation_history = convergence_settings.relaxation_history
+    relaxation_decay = convergence_settings.relaxation_decay
+    force_use_full_iteration = convergence_settings.force_use_full_iteration
+    
+    green_color, yellow_color, red_color, blue_color, color_reset = "\033[92m", "\033[93m", "\033[91m", "\033[94m", "\033[0m"
+    best_residual_history = []
+    magnetic_potential_shape = reluctance_network.magnetic_potential.data.shape
+    
+    magnetic_potential_current = reluctance_network.magnetic_potential.data.flatten(order='F')[:-1]
+    best_potential_data = reluctance_network.magnetic_potential.data.copy()
+    best_residual = float('inf') 
+    material_relax = initial_material_relax
+    total_iteration = 0
+
+    if not hasattr(record, 'solver_history'):
+        record.solver_history = []
+
+    current_run_data = []
+    current_run_potentials = []
+
+    residual_current, permeance_matrix_current, current_source_current = _compute_system(reluctance_network, magnetic_potential_current, material_relax, magnetic_potential_shape)
+    
+    last_iteration_residual = _calculate_relative_residual(residual_current, current_source_current)
+
+    for j in range(1, max_iteration + 1):
+        total_iteration = j
+        
+        delta_magnetic_potential = pardiso_solve(permeance_matrix_current, -residual_current)
+
+        magnetic_potential_next = magnetic_potential_current + damping_factor * delta_magnetic_potential
+        residual_next, permeance_matrix_next, current_source_next = _compute_system(reluctance_network, magnetic_potential_next, material_relax, magnetic_potential_shape)
+        
+        true_residual = _calculate_relative_residual(residual_next, current_source_next)
+        best_residual_history.append(true_residual)
+
+        residual_change_pct = ((true_residual - last_iteration_residual) / (last_iteration_residual + 1e-12)) * 100
+
+        current_run_data.append([j, true_residual, material_relax, relaxation_decay])
+        if enable_potential_tracking:
+            current_run_potentials.append(np.append(magnetic_potential_next, 0.0))
+
+        color = green_color if true_residual <= max_relative_residual else (red_color if true_residual >= best_residual else color_reset)
+        print(f"{color}Iteration {j}: relative residual = {true_residual*100:.6f}% ({residual_change_pct:+.2f}%), Relax = {material_relax:.6f}, Decay = {relaxation_decay:.6f}{color_reset}")
+
+        if true_residual <= max_relative_residual:
+            print(f"{green_color}   --> [CONVERGED] Target residual criteria satisfied.{color_reset}")
+
+        is_break, is_best = _evaluate_convergence(true_residual, last_iteration_residual, best_residual, max_relative_residual)
+
+        if is_best:
+            if true_residual < best_residual:
+                best_residual = true_residual
+                best_potential_data = reluctance_network.magnetic_potential.data.copy()
+
+            permeance_matrix_current = permeance_matrix_next
+            magnetic_potential_current = magnetic_potential_next
+            residual_current = residual_next
+            last_iteration_residual = true_residual
+        else:
+            if relaxation_decay == 1.0:
+                permeance_matrix_current = permeance_matrix_next
+                magnetic_potential_current = magnetic_potential_next
+                residual_current = residual_next
+                last_iteration_residual = true_residual
+            else:
+                if true_residual > best_residual * 2.0:
+                    reason = "Severe divergence detected"
+                elif true_residual >= last_iteration_residual:
+                    reason = "Residual increased or stagnated"
+                else:
+                    reason = "Insufficient residual reduction (< 10%)"
+                
+                print(f"{yellow_color}   --> [BACKTRACKING] Reason: {reason}. Rolling back potential and applying decay factor.{color_reset}")
+                
+                material_relax *= relaxation_decay
+                
+                magnetic_potential_current = best_potential_data.flatten(order='F')[:-1]
+                residual_current, permeance_matrix_current, current_source_current = _compute_system(reluctance_network, magnetic_potential_current, material_relax, magnetic_potential_shape)
+                last_iteration_residual = best_residual
+
+        if is_break:
+            if not force_use_full_iteration or (true_residual <= max_relative_residual):
+                if true_residual > best_residual * 2.0:
+                    print(f"{red_color}   --> [TERMINATED] Solver stopped due to divergence limit.{color_reset}")
+                break
+
+    record.solver_history.append(np.array(current_run_data))
+    if enable_potential_tracking:
+        if not hasattr(record, 'magnetic_potential_history'):
+            record.magnetic_potential_history = []
+        record.magnetic_potential_history.append(np.array(current_run_potentials))
+
+    reluctance_network.magnetic_potential.data = best_potential_data
+    reluctance_network.refresh_elements()
+    
+    return best_residual, best_residual_history
+
+FILE: src\core\solver\model\Solver.py
+
+import numpy as np
+from src.core.solver.core.solve import solve
+from src.core.solver.utils.find_relaxation_decay import find_relaxation_decay
+
+class Solver:
+    def __init__ (self,reluctance_network):
+        self.reluctance_network = reluctance_network
+        self.convergence_settings = self.reluctance_network.calculation_data.convergence_settings
+        self.convergence_settings.relaxation_history = np.array([np.linspace(0.1, 1.0, 10), np.zeros(10)])
+        
+    def solve(self):
+        solve(solver = self)
+
+    def find_relaxation_decay(self):
+        find_relaxation_decay(solver = self)
+
+
+FILE: src\core\solver\model\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\storage\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\storage\core\MotorIO.py
+
+import pickle
+import sys
+import logging
+import shutil
+from pathlib import Path
+from types import SimpleNamespace
+import paths 
+
+from src.core.storage.utils.for_motor_io.for_load.read_mbgrn_to_parameter import read_mbgrn_to_parameter
+
+from src.core.storage.utils.for_motor_io.for_save.save_axial_flux_motor_type_1 import save_axial_flux_motor_type_1
+
+from src.core.storage.utils.for_motor_io.for_load.load_axial_flux_motor_type_1 import load_axial_flux_motor_type_1
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+class MotorIO:
+    def __init__(self):
+        self.motor_parameter = SimpleNamespace()
+
+    def _resolve_full_path(self, path=None):
+        data_dir = paths.path / "data" / "repo"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        
+        if path is None:
+            filename = "default_motor.mbgrn"
+        else:
+            filename = path
+            
+        p = Path(filename)
+        if not p.suffix == '.mbgrn':
+            p = p.with_suffix('.mbgrn')
+        
+        if not p.is_absolute():
+            return data_dir / p
+        return p
+
+    def save(self, motor, path=None):
+        full_path = self._resolve_full_path(path)
+        print(f"\033[94mIn function MotorIO.save: {full_path.name}\033[0m")
+        print("\033[94m{\033[0m")
+
+        if motor.motor_type == "axial_flux_motor_type_1":
+            print(f"\033[94m    Step 1: Routing save to save_axial_flux_motor_type_1...\033[0m")
+            result = save_axial_flux_motor_type_1(motor_io=self, motor=motor, path=path)
+            print(f"\033[94m    Success: Completed MotorIO.save flow.\033[0m")
+            print("\033[94m}\033[0m\n")
+            return result
+        
+        print("\033[94m    Failed: Unsupported motor type.\033[0m")
+        print("\033[94m}\033[0m\n")
+        return None
+        
+    def load(self, path=None):
+        full_path = self._resolve_full_path(path)
+        print(f"\033[94mIn function MotorIO.load: {full_path.name}\033[0m")
+        print("\033[94m{\033[0m")
+
+        print(f"\033[94m    Step 1: Executing read_mbgrn_to_parameter...\033[0m")
+        read_mbgrn_to_parameter(motor_io=self, path=path)
+        
+        if self.motor_parameter.motor_type == "axial_flux_motor_type_1":
+            print(f"\033[94m    Step 2: Routing load to load_axial_flux_motor_type_1...\033[0m")
+            result = load_axial_flux_motor_type_1(motor_io=self)
+            print(f"\033[94m    Success: Completed MotorIO.load flow.\033[0m")
+            print("\033[94m}\033[0m\n")
+            return result
+        
+        print("\033[94m    Failed: Unsupported motor type in loaded parameters.\033[0m")
+        print("\033[94m}\033[0m\n")
+        return None
+
+FILE: src\core\storage\core\motor_io.py
+
+import pickle
+import sys
+import logging
+import shutil
+from pathlib import Path
+import paths 
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+def _get_data_dir() -> Path:
+    data_dir = paths.path / "data" / "repo"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    return data_dir
+
+def _resolve_full_path(filename: str, filepath: str = None) -> Path:
+    if not filename.endswith('.mbgrn'):
+        filename += '.mbgrn'
+    if filepath:
+        p = Path(filepath)
+        if p.suffix == '.mbgrn': return p
+        p.mkdir(parents=True, exist_ok=True)
+        return p / filename
+    return _get_data_dir() / filename
+
+def save_motor(motor_obj, filename: str, filepath: str = None, callback=None):
+
+    motor_obj.prepare_to_save()
+
+    sys.setrecursionlimit(1000) 
+    full_path = _resolve_full_path(filename, filepath)
+    temp_path = full_path.with_suffix('.tmp')
+
+    print(f"\033[94mIn function save_motor: {full_path.name}\033[0m")
+    print("\033[94m{\033[0m")
+    if callback: callback(f"Starting save: {full_path.name}")
+
+    excluded_attributes = [
+        'reluctance_network','geometry'
+    ]
+
+    try:
+        print(f"\033[94m    Step 1: Filtering attributes (Blacklist: {excluded_attributes})...\033[0m")
+        if callback: callback(f"Filtering and preparing to save: {full_path.name}...")
+        
+        full_state = motor_obj.__dict__.copy()
+        for attr in excluded_attributes:
+            if attr in full_state:
+                full_state.pop(attr)
+                logger.info(f"Excluded attribute: {attr}")
+
+        data_to_pickle = {
+            "class_type": type(motor_obj), 
+            "state": full_state
+        }
+
+        print(f"\033[94m    Step 2: Serializing data to temporary file...\033[0m")
+        with open(temp_path, "wb") as f:
+            pickle.dump(data_to_pickle, f, protocol=pickle.HIGHEST_PROTOCOL)
+        
+        print(f"\033[94m    Step 3: Moving temporary file to final destination...\033[0m")
+        if temp_path.exists():
+            shutil.move(str(temp_path), str(full_path))
+        
+        print(f"\033[94m    Success: Motor saved at {full_path}\033[0m")
+        print("\033[94m}\033[0m\n")
+        if callback: callback(f"Successfully saved: {full_path.name}")
+        return True
+
+    except Exception as e:
+        print(f"\033[94m    Failed: Save error - {str(e)}\033[0m")
+        print("\033[94m}\033[0m\n")
+        logger.error(f"Save error: {e}")
+        if callback: callback(f"Error while saving: {str(e)}")
+        if temp_path.exists(): temp_path.unlink() 
+        return False
+
+def load_motor(filename: str, filepath: str = None, callback=None):
+    """
+    Nạp motor và khôi phục đầy đủ cả dữ liệu lẫn các Method của Class gốc.
+    """
+    sys.setrecursionlimit(1000)
+    full_path = _resolve_full_path(filename, filepath)
+    
+    print(f"\033[94mIn function load_motor: {full_path.name}\033[0m")
+    print("\033[94m{\033[0m")
+    if callback: callback(f"Starting load: {full_path.name}")
+
+    if not full_path.exists():
+        print(f"\033[94m    Failed: File not found at {full_path}\033[0m")
+        print("\033[94m}\033[0m\n")
+        if callback: callback(f"File not found: {full_path}")
+        return None
+
+    try:
+        print(f"\033[94m    Step 1: Reading and unpickling data from file...\033[0m")
+        with open(full_path, "rb") as f:
+            data = pickle.load(f)
+        
+        class_type = data.get("class_type")
+        state = data.get("state")
+
+        if class_type and state:
+            print(f"\033[94m    Step 2: Reconstructing {class_type.__name__} instance...\033[0m")
+            motor = class_type.__new__(class_type)
+            
+            print(f"\033[94m    Step 3: Updating instance dictionary with loaded state...\033[0m")
+            motor.__dict__.update(state)
+            
+            if hasattr(motor, 'init_logger'): 
+                print(f"\033[94m    Step 4: Re-initializing logger...\033[0m")
+                motor.init_logger()
+
+            print(f"\033[94m    Success: Motor loaded from {full_path}\033[0m")
+            print("\033[94m}\033[0m\n")
+            if callback: callback(f"Load completed with methods: {full_path.name}")
+            return motor
+        
+        print("\033[94m    Failed: Invalid data structure in file.\033[0m")
+        print("\033[94m}\033[0m\n")
+        return None
+
+    except Exception as e:
+        print(f"\033[94m    Failed: Load error - {str(e)}\033[0m")
+        print("\033[94m}\033[0m\n")
+        logger.error(f"Load error: {e}")
+        if callback: callback(f"Error while loading: {str(e)}")
+        return None
+
+FILE: src\core\storage\core\paths.py
+
+import sys
+from pathlib import Path
+
+def configure_path(marker_file='.project_root', levels_up=10000):
+    # 1. Ưu tiên logic đóng gói (App)
+    if getattr(sys, 'frozen', False):
+        if hasattr(sys, '_MEIPASS'):
+            root_path = Path(sys._MEIPASS).resolve()
+        else:
+            root_path = Path(sys.executable).parent.resolve()
+        
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path
+
+    # 2. Logic cho môi trường phát triển (VS Code/Terminal)
+    # Tìm file marker (.project_root) bằng cách quét ngược lên từ chính vị trí tệp paths.py này
+    current_path = Path(__file__).resolve().parent
+    root_path = None
+    scan_path = current_path
+
+    for _ in range(levels_up):
+        if (scan_path / marker_file).exists():
+            root_path = scan_path
+            break
+        if scan_path.parent == scan_path: 
+            break
+        scan_path = scan_path.parent
+
+    if root_path:
+        root_str = str(root_path)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
+        return root_path 
+    else:
+        # Nếu không thấy marker, coi thư mục hiện tại của tệp này là root tạm thời
+        return current_path
+
+path = configure_path()
+
+FILE: src\core\storage\core\workspace.py
+
+import os
+import pickle
+import sys 
+import paths
+from pathlib import Path
+
+paths.configure_path()
+
+DATA_FILE_NAME = "workspace.pkl"
+
+def _get_data_path():
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(current_dir, DATA_FILE_NAME)
+
+def save(**kwargs):
+    sys.setrecursionlimit(1000000000)
+    filepath = _get_data_path()
+    data = {}
+    
+    if os.path.exists(filepath):
+        try:
+            with open(filepath, "rb") as f:
+                data = pickle.load(f)
+        except:
+            data = {}
+            
+    data.update(kwargs)
+    
+    with open(filepath, "wb") as f:
+        pickle.dump(data, f)
+
+def load(*varnames):
+    filepath = _get_data_path()
+    
+    if not os.path.exists(filepath):
+        return None
+
+    try:
+        with open(filepath, "rb") as f:
+            data = pickle.load(f)
+    except:
+        return None
+        
+    if len(varnames) == 1:
+        return data.get(varnames[0])
+    elif varnames:
+        return tuple(data.get(k) for k in varnames)
+    return data
+
+def clear():
+    filepath = _get_data_path()
+    if os.path.exists(filepath):
+        with open(filepath, "wb") as f:
+            pickle.dump({}, f)
+

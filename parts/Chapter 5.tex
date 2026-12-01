@@ -1,0 +1,311 @@
+\chapter{Kiểm chứng mô hình 3D-MBGRN bằng phương pháp phần tử hữu hạn}
+\label{chap:fem_verification}
+
+Để đánh giá toàn diện độ chính xác vật lý, tính đúng đắn của quy trình rời rạc hóa hình học và khả năng mô phỏng động lực học của phương pháp mạng từ trở 3D-MBGRN đề xuất, các kết quả tính toán từ bộ giải được đặt trong sự đối chiếu trực tiếp với phương pháp phần tử hữu hạn ba chiều (3D-FEM) trên phần mềm thương mại chuẩn công nghiệp (ANSYS Maxwell 3D). Quá trình kiểm chứng được thực hiện có hệ thống qua hai chế độ vận hành điển hình của máy điện: chế độ không tải hở mạch (nhằm kiểm tra thuần túy từ trường kích từ nam châm vĩnh cửu và đặc tính bão hòa tĩnh) và chế độ có tải định mức (nhằm đánh giá tác động đồng thời của từ trường phản ứng phần ứng và đặc tính chuyển đổi năng lượng điện -- cơ).
+
+\section{Cấu hình mô phỏng và mô hình đối tượng khảo sát}
+\label{sec:simulation_setup}
+
+Đối tượng được lựa chọn làm mô hình kiểm chứng chuẩn là một động cơ đồng bộ nam châm vĩnh cửu từ thông dọc trục (Axial Flux Permanent Magnet -- AFPM) cấu trúc một stator -- một rotor, gồm $Q_s = 30$ rãnh stator và $2p = 20$ cực từ nam châm vĩnh cửu gắn bề mặt trên đĩa rotor, sử dụng sơ đồ dây quấn tập trung (concentrated winding) quấn quanh từng răng stator. Các thông số kích thước hình học chủ yếu, thông số định mức vận hành và đặc tính vật liệu từ tính chi tiết của động cơ AFPM được tổng hợp trong Bảng~\ref{afpm_par}. Trong thiết kế này, các cực nam châm vĩnh cửu sử dụng vật liệu đất hiếm NdFe30 từ hóa theo phương dọc trục, trong khi lõi thép stator và đĩa rotor được chế tạo từ thép lá kỹ thuật điện phi tuyến Steel 1008.
+
+\begin{table}[htbp]
+\centering
+\caption{Thông số kỹ thuật chính của động cơ AFPM 30 rãnh / 20 cực khảo sát}
+\label{afpm_par}
+\begin{tabular}{lcc}
+\hline
+\textbf{Thông số kỹ thuật} & \textbf{Ký hiệu} & \textbf{Giá trị} \\
+\hline
+Công suất định mức & $P_n$ & $3,0~\text{kW}$ \\
+Điện áp dây định mức & $V_n$ & $400~\text{V}$ \\
+Dòng điện pha định mức & $I_n$ & $10~\text{A}$ \\
+Mô-men điện từ định mức & $T_n$ & $10~\text{N}\cdot\text{m}$ \\
+Tốc độ quay định mức & $n_n$ & $3000~\text{vòng/phút}$ \\
+Số rãnh stator & $Q_s$ & $30$ \\
+Số cực từ rotor & $2p$ & $20$ \\
+Đường kính ngoài stator & $D_{so}$ & $150~\text{mm}$ \\
+Đường kính trong stator & $D_{si}$ & $70~\text{mm}$ \\
+Chiều dài dọc trục lõi stator & $L_s$ & $25~\text{mm}$ \\
+Đường kính ngoài rotor & $D_{ro}$ & $150~\text{mm}$ \\
+Đường kính trong rotor & $D_{ri}$ & $70~\text{mm}$ \\
+Chiều dài dọc trục gông rotor & $L_r$ & $6~\text{mm}$ \\
+Chiều dài khe hở không khí & $g$ & $1,5~\text{mm}$ \\
+Vật liệu nam châm vĩnh cửu & -- & NdFe30 \\
+Vật liệu lõi thép kỹ thuật điện & -- & Steel 1008 \\
+\hline
+\end{tabular}
+\end{table}
+
+Dựa trên tính đối xứng cấu trúc của tổ hợp số rãnh -- số cực ($Q_s = 30$, $2p = 20$), ước số chung lớn nhất của hệ thống là $\gcd(30, 20) = 10$, tương ứng với góc chu kỳ cơ bản $360^\circ / 10 = 36^\circ$. Bên trong mỗi phân đoạn $36^\circ$ này chứa $3$ rãnh stator và $2$ cực từ rotor ($1$ cặp cực Bắc -- Nam hoàn chỉnh). Với sơ đồ dây quấn tập trung đối xứng hai lớp, toàn bộ máy điện được chia thành $5$ đơn vị tuần hoàn giống hệt nhau theo chu vi, ứng với góc mở miền tính toán $\theta_{\min} = 2\pi / 5 = 72^\circ$ ($6$ rãnh stator và $4$ cực từ rotor). Do đó, hệ số tỷ lệ tuần hoàn $k_s = 5$ cùng điều kiện biên chu kỳ (periodic boundary condition) tại hai mặt cắt tiếp tuyến được áp dụng đồng nhất cho cả hai mô hình 3D-MBGRN và 3D-FEM, cho phép giảm kích thước bài toán xuống còn $1/5$ thể tích thực của động cơ mà vẫn bảo toàn tuyệt đối trường điện từ. Đồng thời, điều kiện biên từ thông song song (Dirichlet thuần nhất) được áp đặt trên các mặt giới hạn hướng tâm trong, hướng tâm ngoài và các mặt bao không khí dọc trục của cả hai mô hình.
+
+Để đảm bảo tính khách quan khi đối chiếu nghiệm số học và loại trừ sai số do lưới thô, mật độ phần tử của cả hai phương pháp được thiết lập ở mức phân giải cao tương đương nhau (Hình~\ref{fig4}): mô hình 3D-FEM sử dụng $359.012$ phần tử tứ diện (tetrahedral elements) chia mịn tập trung tại khe hở không khí, trong khi mô hình 3D-MBGRN sử dụng $349.739$ phần tử lục diện (hexahedral elements) có cấu trúc đồng nhất.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.88\textwidth]{figure/mesh.png}
+    \caption{Cấu hình chia lưới trên miền tính toán tuần hoàn với điều kiện biên chu kỳ ($k_s = 5$): (trái) mô hình 3D-FEM với $359.012$ phần tử tứ diện và (phải) mô hình 3D-MBGRN với $349.739$ phần tử lục diện.}
+    \label{fig4}
+\end{figure}
+
+Trong mô phỏng động học quá độ theo bước thời gian (transient time-stepping), một chu kỳ mô-men răng cơ bản của động cơ được chọn làm cửa sổ khảo sát tiêu chuẩn. Chu kỳ góc cơ học của mô-men răng $\theta_{\text{cog}}$ được xác định bởi bội số chung nhỏ nhất ($\text{LCM}$) của số rãnh stator $Q_s$ và số cực từ $2p$:
+\begin{equation}
+    \theta_{\text{cog}} = \frac{2\pi}{\text{LCM}(Q_s, 2p)} = \frac{2\pi}{\text{LCM}(30, 20)} = \frac{2\pi}{60} = 6^\circ~\text{(cơ học)}
+    \label{eq:cogging_period}
+\end{equation}
+Số lượng bước tính toán trong một chu kỳ $\theta_{\text{cog}}$ được thiết lập đồng nhất là $n_{\text{step}} = 30$ điểm cho cả hai bộ giải, tương ứng với bước góc quay rời rạc giữa hai thời điểm giải liên tiếp là:
+\begin{equation}
+    \Delta\theta = \frac{\theta_{\text{cog}}}{n_{\text{step}}} = \frac{6^\circ}{30} = 0,2^\circ~\text{(cơ học)}
+    \label{eq:rotation_step_angle}
+\end{equation}
+Tại tốc độ định mức $n_n = 3000~\text{vòng/phút}$ ($\omega_m = 100\pi~\text{rad/s}$), bước góc $\Delta\theta = 0,2^\circ$ tương đương với bước thời gian $\Delta t = 11,11~\mu\text{s}$. Độ phân giải này đảm bảo tái lập đầy đủ và chính xác các thành phần điều hòa bậc cao của từ thông liên kết, sức phản điện động, lực hút dọc trục và mô-men điện từ.
+
+\section{Kiểm chứng trạng thái vận hành không tải}
+\label{sec:no_load_verification}
+
+Việc kiểm chứng trạng thái không tải (hở mạch dây quấn stator, $\mathbf{I} = \mathbf{0}$) là bước nền tảng có ý nghĩa quyết định trong phân tích điện từ máy điện. Trạng thái này giúp cô lập hoàn toàn hệ thống khỏi từ trường phản ứng phần ứng phức tạp do dòng điện stator gây ra, qua đó cho phép đánh giá thuần túy quy luật phân bố từ trường cơ bản được thiết lập bởi hệ thống nam châm vĩnh cửu trên rotor. Đồng thời, đây cũng là phép thử nghiêm ngặt để kiểm tra chất lượng rời rạc hóa hình học của lưới lục diện (đặc biệt tại vùng miệng rãnh stator và biên cực nam châm) cũng như khả năng hội tụ chính xác của bộ giải phi tuyến dưới mức độ bão hòa tĩnh tại các răng stator.
+
+\subsection{Phân bố mật độ từ thông không gian và trong khe hở không khí}
+\label{subsec:no_load_b_field}
+
+Trước hết, phân bố mật độ từ thông tổng thể trên toàn bộ cấu trúc miền tính toán $1/5$ chu kỳ ở trạng thái không tải được trực quan hóa thông qua bản đồ từ trường ($B$-map) tại Hình~\ref{bmap_no_load} dưới ba góc nhìn phân tích: (a) phối cảnh ba chiều (isometric view), (b) mặt cắt ngang tại mặt phẳng giữa khe hở không khí (mid-airgap plane) kèm theo cung đường khảo sát (probe line) tại bán kính trung bình $r_{\text{avg}} = (D_{so}+D_{si})/4 = 55~\text{mm}$, và (c) mặt đáy gông từ (bottom surface view).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figure/bmap_no_load.png}
+    \caption{So sánh phân bố mật độ từ thông giữa 3D-FEM và bộ giải 3D-MBGRN đề xuất ở chế độ không tải: (a) góc nhìn phối cảnh 3D, (b) mặt cắt ngang tại mặt phẳng giữa khe hở không khí với đường khảo sát trường, và (c) mặt đáy gông từ.}
+    \label{bmap_no_load}
+\end{figure}
+
+Quan sát Hình~\ref{bmap_no_load} cho thấy sự tương đồng rất cao về quy luật phân bố cường độ từ trường và vùng tập trung bão hòa cục bộ tại thân răng stator giữa phương pháp 3D-MBGRN đề xuất và mô hình đối chứng 3D-FEM. Mặc dù biểu diễn đồ họa của 3D-MBGRN mang đặc trưng rời rạc theo từng ô khối lục diện (do mỗi phần tử $E_{i,j,k}$ mang một giá trị mật độ từ thông đại diện tại tâm), phân bố biên độ và hướng dẫn từ trên cả ba mặt cắt đều bám sát kết quả phần tử hữu hạn.
+
+Nhằm đánh giá định lượng trường từ trong vùng trao đổi năng lượng chính, ba thành phần mật độ từ thông khe hở không khí theo phương hướng tâm ($B_r$), phương tiếp tuyến ($\theta$) và phương dọc trục ($B_z$) được trích xuất dọc theo cung tròn tại bán kính trung bình trên mặt phẳng giữa khe hở không khí (Hình~\ref{bmap_no_load}b). Dạng sóng phân bố không gian và phổ phân tích điều hòa Fourier (FFT) tương ứng được trình bày trong Hình~\ref{fig:airgap_flux_density_no_load}.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/airgap_flux_density_no_load_waveform.png}
+        \caption{Dạng sóng phân bố không gian}
+        \label{fig:airgap_waveform}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/airgap_flux_density_no_load_harmonics.png}
+        \caption{Phổ sóng hài không gian}
+        \label{fig:airgap_harmonics}
+    \end{subfigure}
+    \caption{Mật độ từ thông khe hở không khí theo các phương $r, \theta, z$ ở chế độ không tải: (a) Dạng sóng phân bố không gian và (b) Phổ phân tích Fourier.}
+    \label{fig:airgap_flux_density_no_load}
+\end{figure}
+
+Phân tích chi tiết từ Hình~\ref{fig:airgap_waveform} và Hình~\ref{fig:airgap_harmonics} cho thấy:
+\begin{itemize}
+    \item \textbf{Thành phần từ thông chính dọc trục ($B_z$):} Đóng vai trò chủ đạo trong việc tạo ra từ thông móc vòng và mô-men quay của động cơ AFPM. Dạng sóng $B_z$ của 3D-MBGRN trùng khớp gần như hoàn toàn về pha, vùng lõm khe hở rãnh (slot opening dip) và biên độ với 3D-FEM. Giá trị đỉnh của $B_z$ đạt $0,73~\text{T}$ trên cả hai phương pháp với sai số tương đối chỉ $0,33\%$, trong khi giá trị hiệu dụng (RMS) đạt $0,61~\text{T}$ với sai số $0,18\%$. Trên phổ Fourier (Hình~\ref{fig:airgap_harmonics}), biên độ sóng hài bậc cơ bản (bậc 1) của $B_z$ đạt $0,8454~\text{T}$ ở 3D-MBGRN so với $0,8451~\text{T}$ ở 3D-FEM (sai số chỉ $0,04\%$). Các thành phần sóng hài bậc cao đặc trưng cho hiệu ứng mở rãnh stator như bậc 3 ($0,1851~\text{T}$ so với $0,1810~\text{T}$, sai số $2,25\%$), bậc 5 ($0,0741~\text{T}$ so với $0,0661~\text{T}$, sai số $12,15\%$) và bậc 7 ($0,0038~\text{T}$ so với $0,0051~\text{T}$) đều duy trì đúng xu hướng vật lý.
+    \item \textbf{Thành phần tiếp tuyến ($B_\theta$) và hướng tâm ($B_r$):} Thành phần $B_\theta$ phản ánh hiện tượng tản từ ngang qua miệng rãnh và biên cực nam châm, ghi nhận biên độ đỉnh $0,23~\text{T}$ (sai số $0,31\%$) và giá trị RMS đạt $0,11~\text{T}$ (sai số $0,70\%$). Thành phần $B_r$ có biên độ rất nhỏ do từ thông chủ yếu khép mạch dọc theo trục $z$ qua gông từ.
+\end{itemize}
+
+\subsection{Từ thông liên kết và Sức phản điện động không tải}
+\label{subsec:no_load_flux_emf}
+
+Hình~\ref{flux_linkage_no_load} biểu diễn dạng sóng biến thiên theo thời gian (góc quay rotor) của từ thông liên kết pha A ($\Psi_a$) trong chế độ hở mạch ở tốc độ định mức $3000~\text{vòng/phút}$. Đường cong của bộ giải 3D-MBGRN bám sát hoàn toàn quỹ đạo của 3D-FEM trong suốt chu kỳ quay: biên độ đỉnh đạt $0,05~\text{Wb}$ trên cả hai phương pháp (sai số biên độ đỉnh $0,75\%$) và giá trị hiệu dụng RMS đạt $0,03~\text{Wb}$ (sai số $0,67\%$). Trên phổ hài, biên độ hài bậc cơ bản của $\Psi_a$ đạt $0,0470~\text{Wb}$ ở 3D-MBGRN so với $0,0467~\text{Wb}$ ở 3D-FEM, tương ứng độ lệch cực nhỏ $0,67\%$. Sự trùng khớp này mang ý nghĩa kiểm chứng quan trọng bởi hai phương pháp sử dụng hai thuật toán hậu xử lý hoàn toàn độc lập: 3D-FEM tính tích phân đường vector thế từ $\mathbf{A}$ dọc theo thể tích bối dây, trong khi 3D-MBGRN lấy tổng đại số trực tiếp thông lượng từ rời rạc trên các phần tử lưới lục diện theo \eqref{eq:flux_linkage_total}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figure/flux_linkage_no_load_waveform.png}
+    \caption{Đối chiếu dạng sóng từ thông liên kết pha A ($\Psi_a$) ở chế độ không tải giữa 3D-FEM và 3D-MBGRN.}
+    \label{flux_linkage_no_load}
+\end{figure}
+
+Từ dữ liệu từ thông liên kết pha A, sức phản điện động cảm ứng không tải ($e_a = \mathrm{d}\Psi_a / \mathrm{d}t$) tại tốc độ $3000~\text{vòng/phút}$ được tính bằng phương pháp sai phân hữu hạn \eqref{eq:discrete_emf} và đối chiếu với 3D-FEM trên Hình~\ref{back_emf_no_load}. Biên độ đỉnh của sức phản điện động tính bằng 3D-MBGRN đạt $141,09~\text{V}$ so với $140,40~\text{V}$ của 3D-FEM (sai số tương đối $0,49\%$), trong khi giá trị hiệu dụng RMS đạt $103,84~\text{V}$ so với $103,16~\text{V}$ (sai số $0,66\%$). Dạng sóng sức phản điện động thu được từ 3D-MBGRN rất trơn tru, không xuất hiện gai nhiễu đạo hàm, chứng tỏ tính ổn định của kỹ thuật dịch chỉ số lưới khi mô phỏng chuyển động quay.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figure/back_emf_no_load_waveform.png}
+    \caption{Đối chiếu dạng sóng sức phản điện động không tải pha A ($e_a$) tại tốc độ $3000~\text{vòng/phút}$.}
+    \label{back_emf_no_load}
+\end{figure}
+
+\subsection{Mô-men răng và Lực hút dọc trục không tải}
+\label{subsec:no_load_cogging_force}
+
+Hình~\ref{cogging_no_load} trình bày đặc tính biến thiên của mô-men răng không tải ($T_{\text{cog}}$) trong một chu kỳ góc cơ học $6^\circ$ giữa hai phương pháp. Về bản chất vật lý, giá trị trung bình (thành phần DC) của mô-men răng trên cả hai phương pháp đều triệt tiêu ($0,00~\text{N}\cdot\text{m}$), bảo toàn nguyên lý bảo toàn năng lượng khi không có dòng điện phần ứng. Đặc biệt, trong khi đường cong của 3D-FEM xuất hiện một số dao động gợn số học cục bộ do sự biến dạng và tái chia lưới tứ diện khi rotor dịch chuyển qua các bước góc nhỏ $0,2^\circ$, thì đường cong của 3D-MBGRN giữ được dạng sóng hình sin trơn đều nhờ cấu trúc lưới lục diện cố định và kỹ thuật dịch chỉ số. Về độ lớn, biên độ đỉnh của $T_{\text{cog}}$ đạt $0,54~\text{N}\cdot\text{m}$ ở 3D-MBGRN so với $0,48~\text{N}\cdot\text{m}$ ở 3D-FEM (chênh lệch tương đối $12,16\%$), và giá trị RMS đạt $0,38~\text{N}\cdot\text{m}$ so với $0,32~\text{N}\cdot\text{m}$. Do biên độ mô-men răng chỉ chiếm khoảng $5\%$ mô-men định mức của động cơ ($10~\text{N}\cdot\text{m}$), mức sai lệch tuyệt đối $0,06~\text{N}\cdot\text{m}$ là hoàn toàn chấp nhận được trong tính toán thiết kế kỹ thuật.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figure/cogging_torque.png}
+    \caption{Đặc tính mô-men răng không tải ($T_{\text{cog}}$) tính toán bằng 3D-FEM và 3D-MBGRN trong một chu kỳ răng $6^\circ$.}
+    \label{cogging_no_load}
+\end{figure}
+
+Đối với kết cấu máy điện từ thông dọc trục AFPM, lực hút từ dọc trục ($F_z$) tác động trực tiếp lên đĩa rotor và hệ thống vòng bi đỡ trục. Trên Hình~\ref{axial_force_no_load}, giá trị lực hút dọc trục trung bình không tải tính bằng tích phân Tenxơ ứng suất Maxwell trong 3D-MBGRN đạt $1419,52~\text{N}$, bám sát giá trị $1451,14~\text{N}$ từ 3D-FEM với sai số tương đối chỉ $2,18\%$ (giá trị RMS tương ứng là $1419,54~\text{N}$ và $1451,22~\text{N}$, sai số $2,18\%$). Biên độ dao động đỉnh -- đỉnh của lực dọc trục trong 3D-MBGRN là $8,79~\text{N}$ (nhỏ hơn so với mức nhiễu lưới $45,12~\text{N}$ của 3D-FEM), chiếm chưa tới $0,7\%$ tổng lực hút tĩnh, khẳng định độ chính xác cao của mô hình trong việc dự báo tải trọng cơ khí hướng trục.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figure/axial_force_no_load.png}
+    \caption{Đối chiếu lực hút dọc trục ($F_z$) ở chế độ không tải giữa 3D-FEM và 3D-MBGRN.}
+    \label{axial_force_no_load}
+\end{figure}
+
+Bảng~\ref{tab:no_load_summary} tổng hợp toàn bộ các chỉ số định lượng và sai số tương đối giữa hai phương pháp ở chế độ vận hành không tải.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Tổng hợp đối chiếu kết quả mô phỏng chế độ không tải giữa 3D-FEM và 3D-MBGRN}
+\label{tab:no_load_summary}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X l c c c}
+\hline
+\textbf{Đại lượng điện từ} & \textbf{Chỉ số} & \textbf{3D-FEM} & \textbf{3D-MBGRN} & \textbf{Sai số (\%)} \\
+\hline
+\multirow{3}{=}{Mật độ từ thông dọc trục $B_z$ ($\text{T}$)} & Đỉnh (Peak) & $0,73$ & $0,73$ & $0,33\%$ \\
+ & Hiệu dụng (RMS) & $0,61$ & $0,61$ & $0,18\%$ \\
+ & Hài bậc 1 & $0,8451$ & $0,8454$ & $0,04\%$ \\
+\hline
+\multirow{2}{=}{Mật độ từ thông tiếp tuyến $B_\theta$ ($\text{T}$)} & Đỉnh (Peak) & $0,23$ & $0,23$ & $0,31\%$ \\
+ & Hiệu dụng (RMS) & $0,11$ & $0,11$ & $0,70\%$ \\
+\hline
+\multirow{3}{=}{Từ thông liên kết pha $\Psi_a$ ($\text{Wb}$)} & Đỉnh (Peak) & $0,05$ & $0,05$ & $0,75\%$ \\
+ & Hiệu dụng (RMS) & $0,03$ & $0,03$ & $0,67\%$ \\
+ & Hài bậc 1 & $0,0467$ & $0,0470$ & $0,67\%$ \\
+\hline
+\multirow{2}{=}{Sức phản điện động pha $e_a$ ($\text{V}$)} & Đỉnh (Peak) & $140,40$ & $141,09$ & $0,49\%$ \\
+ & Hiệu dụng (RMS) & $103,16$ & $103,84$ & $0,66\%$ \\
+\hline
+Mô-men răng $T_{\text{cog}}$ ($\text{N}\cdot\text{m}$) & Trung bình (DC) & $0,00$ & $0,00$ & -- \\
+\hline
+\multirow{2}{=}{Lực hút dọc trục $F_z$ ($\text{N}$)} & Trung bình (DC) & $1451,14$ & $1419,52$ & $2,18\%$ \\
+ & Hiệu dụng (RMS) & $1451,22$ & $1419,54$ & $2,18\%$ \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Kiểm chứng trạng thái vận hành có tải định mức}
+\label{sec:on_load_verification}
+
+Sau khi xác minh độ chính xác của mô hình ở trạng thái hở mạch, quá trình kiểm chứng ở chế độ có tải định mức được tiến hành nhằm đánh giá khả năng tính toán của bộ giải 3D-MBGRN khi tồn tại đồng thời hai nguồn kích từ (nam châm vĩnh cửu và dòng điện ba pha stator) cùng hiệu ứng phản ứng phần ứng gây bão hòa cục bộ không đối xứng trong lõi thép. Động cơ được cấp hệ thống dòng điện xoay chiều ba pha hình sin đối xứng với giá trị hiệu dụng định mức $I_n = 10,0~\text{A}$ (RMS), tần số đồng bộ $f_s = p \cdot n_n / 60 = 500~\text{Hz}$ và góc điều khiển dòng điện dọc trục $\gamma = 0,0^\circ$ (phương pháp điều khiển $I_d = 0$ tối ưu tỷ số mô-men trên dòng điện MTPA).
+
+\subsection{Bản đồ từ trường và mật độ từ thông khe hở không khí có tải}
+\label{subsec:on_load_b_field}
+
+Phân bố mật độ từ thông không gian ba chiều trên toàn miền tính toán ở chế độ có tải định mức được minh họa qua bản đồ từ trường trên Hình~\ref{bmap}. Dưới tác động tổng hợp của từ trường phần ứng và từ trường nam châm, mật độ từ thông tại một phía cạnh răng stator tăng lên rõ rệt (đạt mức bão hòa cục bộ trên $1,6~\text{T}$) trong khi phía cạnh răng đối diện giảm nhẹ. Cả hai phương pháp 3D-MBGRN và 3D-FEM đều tái hiện nhất quán hiện tượng méo từ trường do phản ứng phần ứng này trên toàn bộ các mặt cắt khảo sát.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figure/bmap.png}
+    \caption{So sánh phân bố mật độ từ thông giữa 3D-FEM và bộ giải 3D-MBGRN đề xuất ở chế độ có tải định mức ($I_n = 10~\text{A}$): (a) hình chiếu phối cảnh 3D, (b) mặt cắt ngang tại mặt phẳng giữa khe hở không khí kèm đường khảo sát, và (c) hình chiếu mặt đáy.}
+    \label{bmap}
+\end{figure}
+
+Trích xuất dữ liệu mật độ từ thông dọc theo cung tròn bán kính trung bình giữa khe hở không khí (Hình~\ref{bmap}b), dạng sóng phân bố không gian và phổ sóng hài của ba thành phần $(B_r, B_\theta, B_z)$ ở chế độ có tải được thể hiện trên Hình~\ref{fig:airgap_flux_density_on_load}.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/airgap_flux_density_waveform.png}
+        \caption{Dạng sóng phân bố không gian}
+        \label{fig:airgap_on_load_waveform}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/airgap_flux_density_harmonics.png}
+        \caption{Phổ sóng hài không gian}
+        \label{fig:airgap_on_load_harmonics}
+    \end{subfigure}
+    \caption{Mật độ từ thông khe hở không khí theo các phương $r, \theta, z$ ở chế độ có tải định mức: (a) Dạng sóng phân bố không gian và (b) Phổ phân tích Fourier.}
+    \label{fig:airgap_flux_density_on_load}
+\end{figure}
+
+Kết quả đối chiếu trên Hình~\ref{fig:airgap_flux_density_on_load} cho thấy sự biến dạng nghiêng đỉnh sóng (armature reaction skewing) của thành phần dọc trục $B_z$ được mô phỏng chính xác bởi bộ giải 3D-MBGRN: biên độ đỉnh của $B_z$ tăng từ $0,73~\text{T}$ (không tải) lên $0,81~\text{T}$ ở 3D-MBGRN và $0,80~\text{T}$ ở 3D-FEM (sai số tương đối $0,96\%$), trong khi giá trị hiệu dụng RMS đạt $0,62~\text{T}$ trên cả hai phương pháp (sai số $0,48\%$). Trên phổ Fourier (Hình~\ref{fig:airgap_on_load_harmonics}), biên độ sóng hài cơ bản bậc 1 của $B_z$ đạt $0,8499~\text{T}$ (3D-MBGRN) so với $0,8471~\text{T}$ (3D-FEM), tương ứng độ lệch chỉ $0,33\%$. Các thành phần hài bậc 3 ($0,1852~\text{T}$ so với $0,1804~\text{T}$, sai số $2,65\%$), bậc 5 ($0,0780~\text{T}$ so với $0,0704~\text{T}$, sai số $10,92\%$) và bậc 7 ($0,0137~\text{T}$ so với $0,0127~\text{T}$, sai số $7,63\%$) đều duy trì mức độ tương đồng cao. Thành phần tiếp tuyến $B_\theta$ cũng ghi nhận biên độ đỉnh $0,24~\text{T}$ (sai số $1,63\%$) và trị hiệu dụng RMS $0,12~\text{T}$ (sai số $0,83\%$).
+
+\subsection{Từ thông liên kết và Sức điện động cảm ứng có tải}
+\label{subsec:on_load_flux_emf}
+
+Dưới tác dụng của dòng điện kích từ phần ứng $I_n = 10~\text{A}$ lệch pha $90^\circ$ điện so với trục từ thông nam châm, từ thông tổng hợp móc vòng qua các bối dây stator có sự gia tăng biên độ và dịch pha so với trạng thái không tải. Hình~\ref{flux_linkage} cho thấy dạng sóng transient của từ thông liên kết pha A ($\Psi_a$) ở trạng thái định mức đạt giá trị đỉnh $0,06~\text{Wb}$ trên cả hai bộ giải (sai số $2,23\%$) và giá trị hiệu dụng RMS đạt $0,04~\text{Wb}$ (sai số $1,99\%$). Biên độ sóng hài bậc cơ bản của $\Psi_a$ đạt $0,0561~\text{Wb}$ ở 3D-MBGRN và $0,0573~\text{Wb}$ ở 3D-FEM (sai số $1,99\%$).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figure/flux_linkage_waveform.png}
+    \caption{Đối chiếu dạng sóng từ thông liên kết pha A ($\Psi_a$) ở trạng thái có tải định mức.}
+    \label{flux_linkage}
+\end{figure}
+
+Tương ứng với sự biến thiên của từ thông liên kết có tải, dạng sóng sức điện động cảm ứng pha A ($e_a$) tại tốc độ định mức $3000~\text{vòng/phút}$ được trình bày trên Hình~\ref{back_emf}. Hai đường cong bám sát nhau cả về hình dạng điều hòa lẫn pha tức thời: biên độ đỉnh đạt $179,69~\text{V}$ ở 3D-MBGRN so với $183,10~\text{V}$ ở 3D-FEM (sai số $1,87\%$), giá trị hiệu dụng RMS đạt $123,83~\text{V}$ so với $126,35~\text{V}$ (sai số $1,99\%$), và biên độ hài cơ bản bậc 1 đạt $175,04~\text{V}$ so với $178,59~\text{V}$ (sai số $1,99\%$).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figure/back_emf_waveform.png}
+    \caption{Đối chiếu dạng sóng sức điện động pha A ($e_a$) ở trạng thái có tải định mức tại tốc độ $3000~\text{vòng/phút}$.}
+    \label{back_emf}
+\end{figure}
+
+\subsection{Mô-men điện từ, Lực hút dọc trục và Đặc tính công suất theo dòng điện}
+\label{subsec:on_load_torque_power}
+
+Đặc tính mô-men điện từ transient ($T$) của động cơ ở chế độ tải định mức được minh họa tại Hình~\ref{torque}. Kết quả tính toán bằng Tenxơ ứng suất Maxwell trên 3D-MBGRN cho giá trị mô-men trung bình (thành phần DC) đạt $9,97~\text{N}\cdot\text{m}$, trùng khớp gần như tuyệt đối với giá trị $9,90~\text{N}\cdot\text{m}$ từ 3D-FEM với sai số tích phân toàn cục chỉ $0,66\%$, đáp ứng đúng công suất đầu ra định mức thiết kế trên $3,1~\text{kW}$ ($3131,87~\text{W}$ so với $3111,45~\text{W}$, sai số $0,66\%$). Về đặc tính dao động mô-men, biên độ đập mạch đỉnh -- đỉnh giữa hai phương pháp lần lượt là $0,61~\text{N}\cdot\text{m}$ và $0,57~\text{N}\cdot\text{m}$, tương ứng với hệ số đập mạch mô-men (Torque Ripple Ratio) là $12,17\%$ ở 3D-MBGRN và $11,44\%$ ở 3D-FEM (chênh lệch tương đối $6,36\%$).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figure/torque.png}
+    \caption{Đặc tính mô-men điện từ transient ($T$) ở trạng thái có tải định mức ($I_n = 10~\text{A}$).}
+    \label{torque}
+\end{figure}
+
+Bên cạnh mô-men quay, lực hút dọc trục ($F_z$) dưới trạng thái tải định mức được trình bày trên Hình~\ref{axial_force}. Dưới tác động bổ sung của từ trường phần ứng, lực hút dọc trục trung bình tăng nhẹ so với chế độ không tải, đạt $1429,97~\text{N}$ ở 3D-MBGRN và $1459,85~\text{N}$ ở 3D-FEM, duy trì độ lệch bám sát ở mức $2,05\%$ (giá trị RMS tương ứng là $1430,00~\text{N}$ và $1459,94~\text{N}$, sai số $2,05\%$). Biên độ dao động đỉnh -- đỉnh của 3D-MBGRN là $10,58~\text{N}$ (chiếm dưới $0,75\%$ giá trị lực tĩnh trung bình), tiếp tục khẳng định tính ổn định số học cao hơn so với mức dao động lưới $46,14~\text{N}$ của 3D-FEM.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figure/axial_force.png}
+    \caption{Đặc tính lực hút dọc trục transient ($F_z$) ở trạng thái có tải định mức.}
+    \label{axial_force}
+\end{figure}
+
+Cuối cùng, để kiểm tra khả năng dự báo đặc tính làm việc của động cơ trên một dải vận hành rộng từ không tải đến quá tải gấp đôi định mức, biên độ hiệu dụng của dòng điện kích từ stator được quét từ $0,0~\text{A}$ đến $20,0~\text{A}$ tại tốc độ định mức $3000~\text{vòng/phút}$. Đặc tính công suất cơ học đầu ra ($P_{\text{mech}} = T_{\text{avg}} \cdot \omega_m$) theo dòng điện kích từ được biểu diễn trên Hình~\ref{current_power}. Kết quả cho thấy đường đặc tính của 3D-MBGRN bám sát đường cong 3D-FEM trên toàn bộ dải khảo sát: tại điểm định mức $10,0~\text{A}$, công suất cơ đạt $3120,76~\text{W}$ so với $3111,54~\text{W}$ (sai số chỉ $0,30\%$); và ngay cả tại vùng quá tải nặng $15,0~\text{A} \div 20,0~\text{A}$ nơi đường đặc tính bắt đầu uốn cong do hiện tượng bão hòa từ sâu trong răng stator, bộ giải 3D-MBGRN vẫn phản ánh chính xác mức suy giảm độ dốc công suất tương đồng với 3D-FEM.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figure/current_power.png}
+    \caption{Đặc tính công suất cơ học đầu ra theo biên độ dòng điện kích từ stator ($0 \div 20~\text{A}$).}
+    \label{current_power}
+\end{figure}
+
+Bảng~\ref{tab:on_load_summary} tổng hợp các thông số điện từ chủ yếu và mức độ sai số giữa hai phương pháp ở chế độ vận hành có tải định mức.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Tổng hợp đối chiếu kết quả mô phỏng chế độ có tải định mức ($I_n = 10~\text{A}$) giữa 3D-FEM và 3D-MBGRN}
+\label{tab:on_load_summary}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X l c c c}
+\hline
+\textbf{Đại lượng điện từ} & \textbf{Chỉ số} & \textbf{3D-FEM} & \textbf{3D-MBGRN} & \textbf{Sai số (\%)} \\
+\hline
+\multirow{3}{=}{Mật độ từ thông dọc trục $B_z$ ($\text{T}$)} & Đỉnh (Peak) & $0,80$ & $0,81$ & $0,96\%$ \\
+ & Hiệu dụng (RMS) & $0,62$ & $0,62$ & $0,48\%$ \\
+ & Hài bậc 1 & $0,8471$ & $0,8499$ & $0,33\%$ \\
+\hline
+\multirow{2}{=}{Mật độ từ thông tiếp tuyến $B_\theta$ ($\text{T}$)} & Đỉnh (Peak) & $0,24$ & $0,24$ & $1,63\%$ \\
+ & Hiệu dụng (RMS) & $0,12$ & $0,12$ & $0,83\%$ \\
+\hline
+\multirow{3}{=}{Từ thông liên kết pha $\Psi_a$ ($\text{Wb}$)} & Đỉnh (Peak) & $0,06$ & $0,06$ & $2,23\%$ \\
+ & Hiệu dụng (RMS) & $0,04$ & $0,04$ & $1,99\%$ \\
+ & Hài bậc 1 & $0,0573$ & $0,0561$ & $1,99\%$ \\
+\hline
+\multirow{3}{=}{Sức điện động pha $e_a$ ($\text{V}$)} & Đỉnh (Peak) & $183,10$ & $179,69$ & $1,87\%$ \\
+ & Hiệu dụng (RMS) & $126,35$ & $123,83$ & $1,99\%$ \\
+ & Hài bậc 1 & $178,59$ & $175,04$ & $1,99\%$ \\
+\hline
+\multirow{2}{=}{Mô-men điện từ $T$ ($\text{N}\cdot\text{m}$)} & Trung bình (DC) & $9,90$ & $9,97$ & $0,66\%$ \\
+ & Độ đập mạch (\%) & $11,44\%$ & $12,17\%$ & $6,36\%$ \\
+\hline
+\multirow{2}{=}{Lực hút dọc trục $F_z$ ($\text{N}$)} & Trung bình (DC) & $1459,85$ & $1429,97$ & $2,05\%$ \\
+ & Hiệu dụng (RMS) & $1459,94$ & $1430,00$ & $2,05\%$ \\
+\hline
+Công suất cơ học $P_{\text{mech}}$ tại $10~\text{A}$ ($\text{W}$) & Trung bình & $3111,54$ & $3120,76$ & $0,30\%$ \\
+\hline
+\end{tabularx}
+\end{table}
+
+\clearpage
